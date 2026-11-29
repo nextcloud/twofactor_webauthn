@@ -4,14 +4,15 @@
     "WebAuthn disabled by the administration" : "WebAuthn on peakasutaja poolt välja lülitatud",
     "Security key" : "Turvavõti",
     "Use WebAuthn for second factor authentication" : "Kasuta WebAuthni kaheastmeline autentimise jaoks",
-    "Two-Factor WebAuthn" : " Kaheastmeline autentimine WebAuthni abil",
+    "Two-Factor WebAuthn" : "Kaheastmeline autentimine WebAuthni abil",
     "WebAuthn two-factor provider" : "WebAuthni kaheastmelise autentimise teenusepakkuja",
     "A two-factor provider for WebAuthn devices" : "Kaheastmelise autentimise teenusepakkuja WebAuthni sedamete jaoks",
-    "Server error while trying to complete security key registration" : "Serveriviga turvavõtme registreerimise lõpetamisel",
+    "Server error while trying to complete security key registration" : "Serveri viga turvavõtme registreerimise lõpetamisel",
     "Add security key" : "Lisa turvavõti",
     "Please use your security key to authorize." : "Palun kasuta tuvastamiseks turvavõtit.",
     "Name your security key" : "Turvavõtme nimi",
     "Add" : "Lisa",
+    "Adding your security key …" : "Sinu turvavõti on lisamisel…",
     "Authentication cancelled" : "Autentimine on katkestatud",
     "An error occurred: {msg}" : "Tekkis viga: {msg}",
     "Retry" : "Proovi uuesti",
@@ -26,7 +27,7 @@
     "Set up a security key as a second factor." : "Seadista turvavõti autentimise teise sammuna.",
     "Your security key was added successfully. You are now being redirected to the login page." : "Sinu turvavõtme lisamine õnnestus. Suunan sind edasi sisselogimise lehele.",
     "No security keys configured. You are not using WebAuthn as second factor at the moment." : "Ühtegi turvavõtit pole registreeritud. Sa hetkel ei kasuta WebAuthni teise sammuna.",
-    "The following security keys are configured for WebAuthn two-factor authentication:" : "Järgnevad turvavõtmed on sedaistatud WebAuthni kaheastmeline autentimise jaoks:",
+    "The following security keys are configured for WebAuthn two-factor authentication:" : "Järgnevad turvavõtmed on seadistatud WebAuthni kaheastmeline autentimise jaoks:",
     "All security keys are deactivated." : "Kõik turvavõtmed on kautuselt eemaldatud"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
 }
