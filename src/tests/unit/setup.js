@@ -28,6 +28,10 @@ for (const key of ['fetch', 'Headers', 'Request', 'Response', 'AbortController',
 	}
 }
 
+// jsdom's btoa throws on non-latin1 input; webpack's eval-source-map devtool calls
+// the global btoa with unicode source. Provide a unicode-safe implementation.
+globalThis.btoa = (str) => Buffer.from(str, 'utf-8').toString('base64')
+
 global.expect = require('chai').expect
 global.OC = {
 	getCurrentUser: () => {
