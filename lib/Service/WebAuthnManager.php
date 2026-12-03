@@ -303,9 +303,13 @@ class WebAuthnManager {
 			60000,
 			$extensions,
 		);
+		// With "discouraged", Safari (macOS/iOS) fails the PIN exchange with
+		// security keys that enforce user verification ("alwaysUv"), so the key
+		// rejects the correct PIN. "preferred" works there and is what other
+		// relying parties use.
 		$publicKeyCredentialRequestOptions
 			->setRpId($this->stripPort($serverHost))
-			->setUserVerification(PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_DISCOURAGED);
+			->setUserVerification(PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_PREFERRED);
 
 		$this->session->set(self::TWOFACTORAUTH_WEBAUTHN_REQUEST, $publicKeyCredentialRequestOptions->jsonSerialize());
 
