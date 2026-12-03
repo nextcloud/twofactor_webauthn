@@ -164,7 +164,7 @@ class WebAuthnManagerTest extends TestCase {
 		$options = $this->manager->startAuthenticate($user, 'my.next.cloud');
 
 		self::assertSame('my.next.cloud', $options->rpId);
-		self::assertSame('discouraged', $options->userVerification);
+		self::assertSame('preferred', $options->userVerification);
 		self::assertCount(1, $options->allowCredentials);
 		self::assertFalse($options->extensions->has('appid'));
 		self::assertFalse($options->extensions->has('loc'));
