@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+import { confirmPassword } from '@nextcloud/password-confirmation'
 import { defineStore } from 'pinia'
 import * as RegistrationService from './services/RegistrationService.js'
 
@@ -32,13 +33,16 @@ export const useMainStore = defineStore('main', {
 		},
 
 		async changeActivationState({ entityId, active }) {
-			this.devices.find((device) => device.entityId === entityId).active = active
+			const device = this.devices.find((device) => device.entityId === entityId)
+			// Optimistic, so a cancelled password confirmation also flips the switch back
+			device.active = active
 
 			try {
+				await confirmPassword()
 				await RegistrationService.changeActivationState(entityId, active)
 			} catch (err) {
 				// Rollback
-				this.changeActivationState({ entityId, active: !active })
+				device.active = !active
 
 				throw err
 			}

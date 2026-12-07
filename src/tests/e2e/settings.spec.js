@@ -25,8 +25,8 @@ test('add device and login', async ({ page }) => {
 	const keyName = randomHex()
 
 	await page.goto('./index.php/settings/user/security')
-	await page.getByRole('button', { name: 'Add security key' }).click()
-	await page.getByPlaceholder('Name your security key').fill(keyName)
+	await page.getByRole('button', { name: 'Add passkey or security key' }).click()
+	await page.getByLabel('Device name').fill(keyName)
 	await page.getByRole('button', { name: 'Add', exact: true }).click()
 
 	// Device should be added to the list
@@ -52,16 +52,16 @@ test('add device and remove it again', async ({ page }) => {
 	await page.getByLabel('Personal').getByRole('link', { name: 'Security' }).click()
 
 	// Add a new device
-	await page.getByRole('button', { name: 'Add security key' }).click()
-	await page.getByPlaceholder('Name your security key').fill(keyName)
+	await page.getByRole('button', { name: 'Add passkey or security key' }).click()
+	await page.getByLabel('Device name').fill(keyName)
 	await page.getByRole('button', { name: 'Add', exact: true }).click()
 
 	// Device should be added to the list
 	await expect(page.locator('#two-factor-auth')).toContainText(keyName)
 
 	// Remove the device
-	await page.locator(`:text-matches("${keyName}") button[aria-label="Actions"]`).click()
-	await page.getByRole('menuitem', { name: 'Remove' }).click()
+	await page.getByRole('button', { name: `Delete ${keyName}` }).click()
+	await page.getByRole('dialog', { name: `Delete ${keyName}?` }).getByRole('button', { name: 'Delete' }).click()
 
 	// Device should be removed from the list
 	await expect(page.locator('#two-factor-auth')).not.toContainText(keyName)
@@ -76,30 +76,24 @@ test('add device and disable it', async ({ page }) => {
 	await page.getByLabel('Personal').getByRole('link', { name: 'Security' }).click()
 
 	// Add a new device
-	await page.getByRole('button', { name: 'Add security key' }).click()
-	await page.getByPlaceholder('Name your security key').fill(keyName)
+	await page.getByRole('button', { name: 'Add passkey or security key' }).click()
+	await page.getByLabel('Device name').fill(keyName)
 	await page.getByRole('button', { name: 'Add', exact: true }).click()
 
 	// Device should be added to the list
 	await expect(page.locator('#two-factor-auth')).toContainText(keyName)
 
 	// Device should be active by default
-	await page.locator(`:text-matches("${keyName}") button[aria-label="Actions"]`).click()
-	await expect(page.getByLabel('Active')).toBeChecked()
+	const toggle = page.getByRole('switch', { name: keyName })
+	await expect(toggle).toBeChecked()
 
 	// Deactivate device
-	await page.getByText('Active').click()
-	await expect(page.getByLabel('Active')).not.toBeChecked()
-
-	// State should be persisted when closing and opening the menu again
-	await page.locator(`:text-matches("${keyName}") button[aria-label="Actions"]`).click()
-	await expect(page.getByLabel('Active')).not.toBeVisible()
-	await page.locator(`:text-matches("${keyName}") button[aria-label="Actions"]`).click()
+	await toggle.click({ force: true })
+	await expect(toggle).not.toBeChecked()
 
 	// Activate device again
-	await expect(page.getByLabel('Active')).not.toBeChecked()
-	await page.getByText('Active').click()
-	await expect(page.getByLabel('Active')).toBeChecked()
+	await toggle.click({ force: true })
+	await expect(toggle).toBeChecked()
 })
 
 test('show hint when all devices are disabled', async ({ page }) => {
@@ -111,8 +105,8 @@ test('show hint when all devices are disabled', async ({ page }) => {
 	await page.getByLabel('Personal').getByRole('link', { name: 'Security' }).click()
 
 	// Add a new device
-	await page.getByRole('button', { name: 'Add security key' }).click()
-	await page.getByPlaceholder('Name your security key').fill(keyName)
+	await page.getByRole('button', { name: 'Add passkey or security key' }).click()
+	await page.getByLabel('Device name').fill(keyName)
 	await page.getByRole('button', { name: 'Add', exact: true }).click()
 
 	// Device should be added to the list
@@ -122,24 +116,13 @@ test('show hint when all devices are disabled', async ({ page }) => {
 	await expect(page.locator('#twofactor-webauthn-settings')).not.toContainText('All security keys are deactivated.')
 
 	// Disable all devices
-	const devices = await page.locator('.webauthn-device').allTextContents()
-	expect(devices.length).toBeGreaterThan(0)
-	for (const device of devices) {
-		const toggleMenu = () => page.locator(`:text-matches("${device.trim()}") button[aria-label="Actions"]`).click()
-		const hideMenu = async () => {
-			await toggleMenu()
-			await expect(page.getByTestId('device-active')).not.toBeVisible()
+	const toggles = await page.locator('#twofactor-webauthn-settings').getByRole('switch').all()
+	expect(toggles.length).toBeGreaterThan(0)
+	for (const toggle of toggles) {
+		if (await toggle.isChecked()) {
+			await toggle.click({ force: true })
+			await expect(toggle).not.toBeChecked()
 		}
-
-		await toggleMenu()
-		if (!await page.getByLabel('Active').isChecked()) {
-			await hideMenu()
-			continue
-		}
-
-		await page.getByText('Active').click()
-		await expect(page.getByLabel('Active')).not.toBeChecked()
-		await hideMenu()
 	}
 
 	// Hint should be visible

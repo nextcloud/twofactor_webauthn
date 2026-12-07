@@ -16,6 +16,8 @@ require('jsdom-global')('', {
 	url: 'http://localhost',
 })
 global.SVGElement = window.SVGElement
+global.MutationObserver = window.MutationObserver
+global.DOMParser = window.DOMParser
 globalThis.EventTarget = NodeEventTarget
 globalThis.Event = NodeEvent
 

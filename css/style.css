@@ -4,15 +4,10 @@
  */
 
 /** icons for personal page settings **/
-.nav-icon-webauthn-second-factor-auth, .icon-webauthn-device {
+.nav-icon-webauthn-second-factor-auth {
 	background-image: url('../img/app-dark.svg?v=1');
 }
 
-body.theme--dark .nav-icon-webauthn-second-factor-auth,
-body.theme--dark .icon-webauthn-device {
+body.theme--dark .nav-icon-webauthn-second-factor-auth {
 	background-image: url('../img/app.svg?v=1');
-}
-
-#webauthn-http-warning {
-	color: var(--color-warning);
 }
