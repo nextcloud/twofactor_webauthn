@@ -16,7 +16,10 @@ const registrationOptions = {
 	pubKeyCredParams: [],
 }
 
-describe('useRegistration', () => {
+describe('useRegistration', function() {
+	// The tests that log errors take over 2s on CI
+	this.timeout(10000)
+
 	const jsdomAtob = globalThis.atob
 	let createCredential
 	let finishRegistration
