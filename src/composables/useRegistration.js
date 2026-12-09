@@ -20,7 +20,7 @@ export const RegistrationSteps = Object.freeze({
 /**
  * State and steps of adding a new security key
  *
- * @param {Function} onAdded called after the key was saved
+ * @param {() => void} onAdded called after the key was saved
  */
 export function useRegistration(onAdded = () => {}) {
 	const mainStore = useMainStore()

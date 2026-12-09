@@ -12,9 +12,15 @@ import logger from '../logger.js'
 import { useMainStore } from '../store.js'
 
 const props = defineProps({
-	entityId: Number,
+	entityId: {
+		type: Number,
+		required: true,
+	},
 	/** Name shown on the row */
-	name: String,
+	name: {
+		type: String,
+		required: true,
+	},
 	active: Boolean,
 	createdAt: {
 		type: Number,
