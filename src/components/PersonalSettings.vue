@@ -22,7 +22,6 @@ const { name, step, errorMessage, start, submit } = useRegistration(focusAddButt
 const root = useTemplateRef('root')
 const addButton = useTemplateRef('addButton')
 const nameField = useTemplateRef('nameField')
-// Escape or an empty name saves the key unnamed, so the authenticator credential is never lost
 const namingForm = useTemplateRef('namingForm')
 
 const notSupported = typeof (PublicKeyCredential) === 'undefined'
@@ -63,24 +62,37 @@ function deviceName(device) {
 }
 
 const confirmingDelete = ref(null)
+let deletedIndex = null
 const deleteButtons = [
 	{ label: t('twofactor_webauthn', 'Cancel') },
 	{ label: t('twofactor_webauthn', 'Delete'), variant: 'error', callback: () => onDelete(confirmingDelete.value.entityId) },
 ]
 
 /**
- * Close the confirmation and give focus back to the trash button,
- * which the unmounting dialog cannot do itself
+ * Close the confirmation and move focus once the dialog has unmounted, as its
+ * focus trap would otherwise send focus back to the removed trash button
  */
 async function closeConfirmation() {
 	const { entityId } = confirmingDelete.value
+	const index = deletedIndex
 	confirmingDelete.value = null
+	deletedIndex = null
 	await nextTick()
-	deviceRows[entityId]?.focusDelete()
+
+	if (index === null) {
+		deviceRows[entityId]?.focusDelete()
+		return
+	}
+	const nextSwitch = root.value.querySelectorAll('input[role="switch"]')[index]
+	if (nextSwitch) {
+		nextSwitch.focus()
+	} else {
+		focusAddButton()
+	}
 }
 
 /**
- * Delete a device and move focus to the row that took its place
+ * Delete a device
  *
  * @param {number} entityId the device to delete
  */
@@ -93,13 +105,17 @@ async function onDelete(entityId) {
 		logger.error('Could not delete device', { error })
 		return
 	}
+	deletedIndex = index
+}
 
-	await nextTick()
-	const nextSwitch = root.value.querySelectorAll('input[role="switch"]')[index]
-	if (nextSwitch) {
-		nextSwitch.focus()
-	} else {
-		focusAddButton()
+/**
+ * Escape saves too, as the authenticator already holds the credential
+ *
+ * @param {KeyboardEvent} event the keydown event
+ */
+function onNameEscape(event) {
+	if (!event.isComposing) {
+		submit()
 	}
 }
 </script>
@@ -132,7 +148,7 @@ async function onDelete(entityId) {
 					showTrailingButton
 					trailingButtonIcon="arrowEnd"
 					:trailingButtonLabel="t('twofactor_webauthn', 'Add')"
-					@keydown.esc="submit"
+					@keydown.esc="onNameEscape"
 					@trailingButtonClick="namingForm.requestSubmit()" />
 			</form>
 

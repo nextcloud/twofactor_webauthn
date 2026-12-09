@@ -87,11 +87,8 @@ async function changeActivation(active) {
 }
 
 /*
- * NcFormBox rounds its items by :first-child/:last-child, so inside this wrapper the
- * switch and the button would each look like the end of the group. Round only the
- * corners on the outside of the group. The doubled .device outranks NcFormBox's
- * equally !important rule. The add row always comes first, so only the last device
- * gets outer corners.
+ * NcFormBox rounds items by :first-child/:last-child, which misfires inside this wrapper.
+ * The doubled classes outrank its equally !important rule.
  */
 .device.device > .device__switch.device__switch,
 .device.device > .device__delete.device__delete {

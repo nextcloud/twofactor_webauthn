@@ -84,7 +84,6 @@ export function useRegistration(onAdded = () => {}) {
 		} catch (error) {
 			logger.error(error, { error })
 			errorMessage.value = error.message
-			// Keep the credential so the user can retry without another authenticator prompt
 			step.value = RegistrationSteps.NAMING
 		}
 	}

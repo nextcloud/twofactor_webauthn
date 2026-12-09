@@ -7,10 +7,6 @@
 import { NcButton, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import { RegistrationSteps, useRegistration } from '../composables/useRegistration.js'
 
-defineProps({
-	httpWarning: Boolean,
-})
-
 const emit = defineEmits(['add'])
 
 const { name, step, errorMessage, start, submit } = useRegistration(() => emit('add'))

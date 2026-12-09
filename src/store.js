@@ -34,7 +34,6 @@ export const useMainStore = defineStore('main', {
 
 		async changeActivationState({ entityId, active }) {
 			const device = this.devices.find((device) => device.entityId === entityId)
-			// Optimistic, so a cancelled password confirmation also flips the switch back
 			device.active = active
 
 			try {

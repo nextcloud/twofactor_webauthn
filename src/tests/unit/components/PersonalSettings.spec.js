@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { h } from 'vue'
 import PersonalSettings from '../../../components/PersonalSettings.vue'
@@ -18,14 +18,14 @@ describe('PersonalSettings', () => {
 		setActivePinia(pinia)
 	})
 
-	// Renders the `buttons` prop as real buttons, so the callbacks run on click
+	// Renders the `buttons` prop as real buttons. Like NcDialogButton, it closes only after the callback settled
 	const NcDialogStub = {
 		props: ['buttons', 'name'],
 		emits: ['update:open'],
 		setup(props, { emit }) {
 			return () => h('div', { role: 'dialog', 'aria-label': props.name }, props.buttons.map((button) => h('button', {
-				onClick: () => {
-					button.callback?.()
+				onClick: async () => {
+					await button.callback?.()
 					emit('update:open', false)
 				},
 			}, button.label)))
@@ -33,6 +33,7 @@ describe('PersonalSettings', () => {
 	}
 
 	const mountSettings = (props = {}) => mount(PersonalSettings, {
+		attachTo: document.body,
 		global: {
 			plugins: [pinia],
 			mixins: [Nextcloud],
@@ -106,5 +107,28 @@ describe('PersonalSettings', () => {
 
 		expect(removed).to.equal(false)
 		expect(settings.find('[role="dialog"]').exists()).to.equal(false)
+	})
+
+	it('moves focus to the next row after deleting', async () => {
+		const store = useMainStore()
+		store.$patch({
+			devices: [
+				{ entityId: 1, name: 'a', active: true },
+				{ entityId: 2, name: 'b', active: true },
+			],
+		})
+		store.removeDevice = async (entityId) => {
+			store.devices = store.devices.filter((device) => device.entityId !== entityId)
+		}
+		const settings = mountSettings()
+
+		await settings.find('button[aria-label="Delete {name}"]').trigger('click')
+		const deleteButton = settings.findAll('[role="dialog"] button').find((button) => button.text() === 'Delete')
+		await deleteButton.trigger('click')
+		await flushPromises()
+
+		expect(settings.find('[role="dialog"]').exists()).to.equal(false)
+		expect(document.activeElement).to.equal(settings.find('input[role="switch"]').element)
+		settings.unmount()
 	})
 })
