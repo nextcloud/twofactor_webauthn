@@ -11,7 +11,7 @@ OC.L10N.register(
     "A two-factor provider for WebAuthn devices" : "Ein Zwei-Faktor-Anbieter für WebAuthn-Geräte",
     "Server error while trying to complete security key registration" : "Serverfehler beim Versuch, die Sicherheitsschlüssel-Registrierung abzuschließen.",
     "Add security key" : "Sicherheitsschlüssel hinzufügen",
-    "Please use your security key to authorize." : "Benutzen Sie Ihren Sicherheitsschlüssel, um sich zu autorisieren.",
+    "Please use your security key to authorize." : "Bitte zur Autorisierung den Sicherheitsschlüssel verwenden.",
     "Name your security key" : "Sicherheitsschlüssel benennen",
     "Add" : "Hinzufügen",
     "Adding your security key …" : "Ihren Sicherheitsschlüssel hinzufügen …",
