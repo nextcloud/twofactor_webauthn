@@ -7,9 +7,7 @@
 	<div>
 		<p>{{ t('twofactor_webauthn', 'Set up a security key as a second factor.') }}</p>
 		<div v-if="!added" class="add-device">
-			<AddDeviceDialog
-				:httpWarning="httpWarning"
-				@add="onAdded" />
+			<AddDeviceDialog @add="onAdded" />
 		</div>
 		<p v-else>
 			{{ t('twofactor_webauthn', 'Your security key was added successfully. You are now being redirected to the login page.') }}

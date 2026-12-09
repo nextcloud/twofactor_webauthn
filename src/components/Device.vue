@@ -3,119 +3,109 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-<template>
-	<div class="webauthn-device" :data-webauthn-id="id">
-		<span class="icon-webauthn-device" :class="{ disabled: !active }" />
-		{{ name || t('twofactor_webauthn', 'Unnamed key') }}
-		<Actions class="webauthn-device__actions">
-			<ActionText v-if="createdAt" :title="t('twofactor_webauthn', 'Registered')">
-				<template #icon>
-					<InformationOutline :size="20" />
-				</template>
-				{{ createdAtFormatted }}
-			</ActionText>
-			<ActionCheckbox
-				data-testid="device-active"
-				:modelValue="active"
-				@update:modelValue="changeActivation">
-				{{ t('twofactor_webauthn', 'Active') }}
-			</ActionCheckbox>
-			<ActionButton icon="icon-delete" :closeAfterClick="true" @click="onDelete">
-				{{ t('twofactor_webauthn', 'Remove') }}
-			</ActionButton>
-		</Actions>
-	</div>
-</template>
-
-<script>
+<script setup>
 import moment from '@nextcloud/moment'
-import { confirmPassword } from '@nextcloud/password-confirmation'
-import {
-	NcActionButton as ActionButton,
-	NcActionCheckbox as ActionCheckbox,
-	NcActions as Actions,
-	NcActionText as ActionText,
-} from '@nextcloud/vue'
-import { mapStores } from 'pinia'
-import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
+import { NcButton, NcFormBoxSwitch } from '@nextcloud/vue'
+import { computed, useTemplateRef } from 'vue'
+import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
+import logger from '../logger.js'
 import { useMainStore } from '../store.js'
 
-export default {
-	name: 'Device',
-	components: {
-		Actions,
-		ActionButton,
-		ActionCheckbox,
-		ActionText,
-		InformationOutline,
+const props = defineProps({
+	entityId: {
+		type: Number,
+		required: true,
 	},
-
-	props: {
-		entityId: Number,
-		id: String,
-		name: String,
-		active: Boolean,
-		createdAt: {
-			type: Number,
-			default: undefined,
-		},
+	/** Name shown on the row */
+	name: {
+		type: String,
+		required: true,
 	},
-
-	computed: {
-		...mapStores(useMainStore),
-		createdAtFormatted() {
-			if (!this.createdAt) {
-				return
-			}
-
-			return moment(this.createdAt * 1000).format('L')
-		},
+	active: Boolean,
+	createdAt: {
+		type: Number,
+		default: undefined,
 	},
+})
 
-	methods: {
-		async onDelete() {
-			try {
-				await confirmPassword()
-				await this.mainStore.removeDevice(this.entityId)
-			} catch (e) {
-				console.error('could not delete device', e)
-			}
-		},
+defineEmits([
+	/** The user clicked the delete button */
+	'delete',
+])
 
-		async changeActivation(active) {
-			try {
-				await confirmPassword()
-				await this.mainStore.changeActivationState({
-					entityId: this.entityId,
-					active,
-				})
-			} catch (e) {
-				console.error('could not change device state', e)
-			}
-		},
-	},
+const mainStore = useMainStore()
+
+const createdAtFormatted = computed(() => props.createdAt ? moment(props.createdAt * 1000).format('L') : undefined)
+
+const deleteButton = useTemplateRef('deleteButton')
+defineExpose({ focusDelete: () => deleteButton.value?.$el.focus() })
+
+/**
+ * Change the activation state
+ *
+ * @param {boolean} active new state
+ */
+async function changeActivation(active) {
+	try {
+		await mainStore.changeActivationState({
+			entityId: props.entityId,
+			active,
+		})
+	} catch (error) {
+		logger.error('Could not change device state', { error })
+	}
 }
 </script>
 
-<style lang="scss" scoped>
-	.webauthn-device {
-		line-height: var(--default-clickable-area);
-		display: flex;
+<template>
+	<div class="device">
+		<NcFormBoxSwitch
+			class="device__switch"
+			:modelValue="active"
+			:label="name"
+			:description="createdAtFormatted ? t('twofactor_webauthn', 'Added {date}', { date: createdAtFormatted }) : undefined"
+			@update:modelValue="changeActivation" />
+		<NcButton
+			ref="deleteButton"
+			class="device__delete"
+			size="large"
+			:aria-label="t('twofactor_webauthn', 'Delete {name}', { name })"
+			@click="$emit('delete')">
+			<template #icon>
+				<TrashCanOutline :size="20" />
+			</template>
+		</NcButton>
+	</div>
+</template>
 
-		&__actions {
-			margin-left: var(--default-grid-baseline);
-		}
-	}
+<style scoped>
+.device {
+	display: flex;
+	gap: var(--default-grid-baseline);
+}
 
-	.device__created_at {
-		color: var(--color-text-maxcontrast);
-	}
+.device__switch {
+	flex: 1;
+}
 
-	.icon-webauthn-device {
-		display: inline-block;
-		background-size: 100%;
-		padding: 3px;
-		margin: 3px;
-		filter: var(--background-invert-if-dark);
-	}
+.device__delete {
+	align-self: stretch;
+}
+
+/*
+ * NcFormBox rounds items by :first-child/:last-child, which misfires inside this wrapper.
+ * The doubled classes outrank its equally !important rule.
+ */
+.device.device > .device__switch.device__switch,
+.device.device > .device__delete.device__delete {
+	border-radius: var(--border-radius-small) !important;
+}
+
+.device.device:last-child > .device__switch.device__switch {
+	border-end-start-radius: var(--border-radius-element) !important;
+}
+
+.device.device:last-child > .device__delete.device__delete {
+	border-end-end-radius: var(--border-radius-element) !important;
+}
 </style>

@@ -23,7 +23,7 @@ test('setup and login', async ({ page }) => {
 	await page.locator('#password').press('Enter')
 	await page.getByRole('link', { name: 'Security key Use WebAuthn for' }).click()
 	await page.getByRole('button', { name: 'Add security key' }).click()
-	await page.getByPlaceholder('Name your security key').fill('key')
+	await page.getByLabel('Name your security key').fill('key')
 	await page.getByRole('button', { name: 'Add' }).click()
 	await page.getByRole('link', { name: 'Security key Use WebAuthn for' }).click()
 
