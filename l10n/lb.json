@@ -1,6 +1,7 @@
 { "translations": {
     "Add" : "Derbäimaachen",
     "Retry" : "Widderhuelen",
-    "Remove" : "Läschen"
+    "Cancel" : "Cancel",
+    "Delete" : "Delete"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
 }

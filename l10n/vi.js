@@ -4,7 +4,9 @@ OC.L10N.register(
     "Add" : "Thêm",
     "Retry" : "Thử lại",
     "Your browser does not support WebAuthn." : "Trình duyệt của bạn không hỗ trợ WebAuthn.",
-    "Active" : "Hoạt động",
-    "Remove" : "Xoá"
+    "Unnamed device" : "Thiết bị chưa được đặt tên",
+    "Cancel" : "Cancel",
+    "Delete" : "Delete",
+    "Device name" : "Tên thiết bị"
 },
 "nplurals=1; plural=0;");

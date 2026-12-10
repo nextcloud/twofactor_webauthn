@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Add" : "Add",
     "Retry" : "Qayta urinish",
-    "Remove" : "O'chirish"
+    "Cancel" : "Bekor qilish",
+    "Delete" : "Oʻchirish"
 },
 "nplurals=1; plural=0;");

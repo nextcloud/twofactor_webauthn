@@ -4,7 +4,9 @@ OC.L10N.register(
     "Add" : "ເພີ່ມ",
     "Retry" : "Retry",
     "Your browser does not support WebAuthn." : "Your browser does not support WebAuthn.",
-    "Active" : "ກຳລັງໃຊ້ງານ",
-    "Remove" : "ຍ້າຍອອກ"
+    "Unnamed device" : "Unnamed device",
+    "Cancel" : "Cancel",
+    "Delete" : "Delete",
+    "Device name" : "Device name"
 },
 "nplurals=1; plural=0;");

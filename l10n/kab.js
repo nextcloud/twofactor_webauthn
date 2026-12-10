@@ -3,7 +3,9 @@ OC.L10N.register(
     {
     "Add" : "Rnu",
     "Retry" : "Ɛreḍ tikkelt-nniḍen",
-    "Active" : "Urmid",
-    "Remove" : "Kkes"
+    "Unnamed device" : "Ibenk war isem",
+    "Cancel" : "Semmet",
+    "Delete" : "Kkes",
+    "Device name" : "Isem n yibenk"
 },
 "nplurals=2; plural=(n != 1);");

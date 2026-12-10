@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Add" : "එකතු කරන්න",
     "Retry" : "නැවත උත්සාහ කරන්න",
-    "Remove" : "ඉවත් කරන්න"
+    "Cancel" : "Cancel",
+    "Delete" : "Delete"
 },
 "nplurals=2; plural=(n != 1);");

@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Add" : "Legg til",
     "Retry" : "Forsøk att",
-    "Remove" : "Fjern"
+    "Cancel" : "Avbryt",
+    "Delete" : "Slett"
 },
 "nplurals=2; plural=(n != 1);");

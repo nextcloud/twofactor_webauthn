@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Add" : "Derbäimaachen",
     "Retry" : "Widderhuelen",
-    "Remove" : "Läschen"
+    "Cancel" : "Cancel",
+    "Delete" : "Delete"
 },
 "nplurals=2; plural=(n != 1);");

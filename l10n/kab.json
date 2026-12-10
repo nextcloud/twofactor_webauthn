@@ -1,7 +1,9 @@
 { "translations": {
     "Add" : "Rnu",
     "Retry" : "Ɛreḍ tikkelt-nniḍen",
-    "Active" : "Urmid",
-    "Remove" : "Kkes"
+    "Unnamed device" : "Ibenk war isem",
+    "Cancel" : "Semmet",
+    "Delete" : "Kkes",
+    "Device name" : "Isem n yibenk"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
 }

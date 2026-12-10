@@ -9,9 +9,7 @@ OC.L10N.register(
     "Two-Factor WebAuthn" : "Двустепенно WebAuthn /удостоверяване/",
     "WebAuthn two-factor provider" : "Доставчик на двустепенно WebAuthn",
     "A two-factor provider for WebAuthn devices" : "Двустепенен доставчик за WebAuthn устройства",
-    "Server error while trying to complete security key registration" : "Грешка в сървъра при опит за завършване на регистрацията на ключ за защита",
     "Add security key" : "Добавяне на ключ за защита",
-    "Please use your security key to authorize." : "Моля, използвайте вашия ключ за защита за упълномощаване.",
     "Name your security key" : "Наименовайте вашия ключ за защита",
     "Add" : "Добавяне",
     "Authentication cancelled" : "Удостоверяването е отказано",
@@ -21,14 +19,9 @@ OC.L10N.register(
     "An error occurred. Please try again." : "Възникна грешка. Моля, опитайте отново.",
     "Your browser does not support WebAuthn." : "Вашият браузър не поддържа WebAuthn.",
     "You are accessing this site via an insecure connection. Browsers might therefore refuse the WebAuthn authentication." : "Вие осъществявате достъп до този сайт чрез незащитена връзка. Следователно браузърите могат да откажат WebAuthn удостоверяване.",
-    "Unnamed key" : "Ключ без име",
-    "Registered" : "Регистриран",
-    "Active" : "Активен",
-    "Remove" : "Премахване",
     "Set up a security key as a second factor." : "Задайте ключ за сигурност като втори фактор.",
     "Your security key was added successfully. You are now being redirected to the login page." : "Вашият ключ за защита бе добавен успешно. Сега сте пренасочени към страницата за вход.",
-    "No security keys configured. You are not using WebAuthn as second factor at the moment." : "Няма конфигурирани ключове за защита. В момента не използвате WebAuthn като втори фактор.",
-    "The following security keys are configured for WebAuthn two-factor authentication:" : "Следните ключове за защита са конфигурирани за двустепенно  удостоверяване на WebAuthn:",
-    "All security keys are deactivated." : "Всички ключове за защита са деактивирани."
+    "All security keys are deactivated." : "Всички ключове за защита са деактивирани.",
+    "Server error while trying to complete security key registration" : "Грешка в сървъра при опит за завършване на регистрацията на ключ за защита"
 },
 "nplurals=2; plural=(n != 1);");

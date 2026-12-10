@@ -1,5 +1,6 @@
 { "translations": {
     "Add" : "បញ្ចូល",
-    "Remove" : "ដកចេញ"
+    "Cancel" : "Cancel",
+    "Delete" : "Delete"
 },"pluralForm" :"nplurals=1; plural=0;"
 }

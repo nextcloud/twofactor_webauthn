@@ -3,6 +3,8 @@ OC.L10N.register(
     {
     "Add" : "เพิ่ม",
     "Your browser does not support WebAuthn." : "เบราว์เซอร์ของคุณไม่รองรับ WebAuthn",
-    "Remove" : "ลบออก"
+    "Unnamed device" : "อุปกรณ์ไม่มีชื่อ",
+    "Cancel" : "Cancel",
+    "Delete" : "Delete"
 },
 "nplurals=1; plural=0;");

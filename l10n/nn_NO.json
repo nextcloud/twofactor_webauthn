@@ -1,6 +1,7 @@
 { "translations": {
     "Add" : "Legg til",
     "Retry" : "Forsøk att",
-    "Remove" : "Fjern"
+    "Cancel" : "Avbryt",
+    "Delete" : "Slett"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
 }

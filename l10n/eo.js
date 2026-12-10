@@ -3,6 +3,6 @@ OC.L10N.register(
     {
     "Add" : "Aldoni",
     "Retry" : "Reprovi",
-    "Remove" : "Forigi"
+    "Delete" : "Delete"
 },
 "nplurals=2; plural=(n != 1);");

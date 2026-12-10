@@ -1,5 +1,6 @@
 { "translations": {
     "Add" : "Tambah",
-    "Remove" : "Buang"
+    "Cancel" : "Cancel",
+    "Delete" : "Delete"
 },"pluralForm" :"nplurals=1; plural=0;"
 }
