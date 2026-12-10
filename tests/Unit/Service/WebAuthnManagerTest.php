@@ -12,6 +12,7 @@ namespace OCA\TwoFactorWebauthn\Tests\Unit\Service;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntityMapper;
 use OCA\TwoFactorWebauthn\Db\Registration;
+use OCA\TwoFactorWebauthn\Event\DeviceAction;
 use OCA\TwoFactorWebauthn\Event\StateChanged;
 use OCA\TwoFactorWebauthn\Service\U2FMigrator;
 use OCA\TwoFactorWebauthn\Service\WebAuthnManager;
@@ -146,10 +147,50 @@ class WebAuthnManagerTest extends TestCase {
 		$this->eventDispatcher->expects(self::once())
 			->method('dispatchTyped')
 			->with(
-				self::equalTo(new StateChanged($user, false))
+				self::equalTo(new StateChanged($user, false, deviceAction: DeviceAction::Removed, deviceId: 420))
 			);
 
 		$this->manager->removeDevice($user, 420);
+	}
+
+	public static function activationStates(): array {
+		return [
+			'enabled' => [true, DeviceAction::Enabled],
+			'disabled' => [false, DeviceAction::Disabled],
+		];
+	}
+
+	/**
+	 * @dataProvider activationStates
+	 */
+	public function testChangeActivationState(bool $active, DeviceAction $action): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('user123');
+		$reg = new PublicKeyCredentialEntity();
+		$reg->setId(420);
+		$this->mapper->expects(self::once())
+			->method('findById')
+			->with(420, 'user123')
+			->willReturn($reg);
+		$this->mapper->expects(self::once())
+			->method('update')
+			->with($reg);
+		$this->eventDispatcher->expects(self::once())
+			->method('dispatchTyped')
+			->with(self::equalTo(new StateChanged($user, $active, deviceAction: $action, deviceId: 420)));
+
+		$this->manager->changeActivationState($user, 420, $active);
+	}
+
+	public function testDeactivateAllDevices(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('user123');
+		$this->mockRegistrations($user, 2);
+		$this->eventDispatcher->expects(self::once())
+			->method('dispatchTyped')
+			->with(self::equalTo(new StateChanged($user, false, true)));
+
+		$this->manager->deactivateAllDevices($user);
 	}
 
 	public function testStartRegistration(): void {
@@ -259,7 +300,7 @@ class WebAuthnManagerTest extends TestCase {
 			});
 		$this->eventDispatcher->expects(self::once())
 			->method('dispatch')
-			->with(StateChanged::class, self::equalTo(new StateChanged($user, true)));
+			->with(StateChanged::class, self::equalTo(new StateChanged($user, true, deviceAction: DeviceAction::Added, deviceId: 42)));
 		$this->manager->startRegistration($user, self::RP_ID);
 
 		$device = $this->manager->finishRegister($user, 'my key', self::createRegistrationResponse(self::CHALLENGE, 'credential id', $coseKey));

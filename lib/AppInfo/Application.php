@@ -11,6 +11,7 @@ namespace OCA\TwoFactorWebauthn\AppInfo;
 
 use OCA\TwoFactorWebauthn\Event\StateChanged;
 use OCA\TwoFactorWebauthn\Listener\StateChangeActivity;
+use OCA\TwoFactorWebauthn\Listener\StateChangeAuditLog;
 use OCA\TwoFactorWebauthn\Listener\StateChangeRegistryUpdater;
 use OCA\TwoFactorWebauthn\Listener\UserDeleted;
 use OCP\AppFramework\App;
@@ -29,6 +30,7 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function register(IRegistrationContext $context): void {
+		$context->registerEventListener(StateChanged::class, StateChangeAuditLog::class);
 		$context->registerEventListener(StateChanged::class, StateChangeActivity::class);
 		$context->registerEventListener(StateChanged::class, StateChangeRegistryUpdater::class);
 		$context->registerEventListener(UserDeletedEvent::class, UserDeleted::class);
