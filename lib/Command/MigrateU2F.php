@@ -116,8 +116,8 @@ class MigrateU2F extends Command {
 					$name = substr($name, 0, 64 - strlen($dots)) . $dots;
 				}
 
-				$source = $this->migrator->migrateU2FRegistration($registration);
-				$entity = PublicKeyCredentialEntity::fromPublicKeyCrendentialSource($name, $source, null);
+				$credentialRecord = $this->migrator->migrateU2FRegistration($registration);
+				$entity = PublicKeyCredentialEntity::fromCredentialRecord($name, $credentialRecord, null);
 				$this->webauthnMapper->insert($entity);
 
 				if ($deleteU2fRegistrations) {

@@ -11,7 +11,7 @@ namespace OCA\TwoFactorWebauthn\Tests\Unit\Db;
 
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\Uuid;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialSource;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\CredentialRecord;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\CertificateTrustPath;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\EmptyTrustPath;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\TrustPath;
@@ -39,9 +39,9 @@ class PublicKeyCredentialEntityTest extends TestCase {
 	 * @dataProvider trustPaths
 	 */
 	public function testStoresTrustPathWithoutClassName(TrustPath $trustPath, string $stored): void {
-		$source = $this->createSource($trustPath);
+		$credentialRecord = $this->createCredentialRecord($trustPath);
 
-		$entity = PublicKeyCredentialEntity::fromPublicKeyCrendentialSource('key', $source, 1700000000);
+		$entity = PublicKeyCredentialEntity::fromCredentialRecord('key', $credentialRecord, 1700000000);
 
 		self::assertSame($stored, $entity->getTrustPath());
 	}
@@ -50,16 +50,16 @@ class PublicKeyCredentialEntityTest extends TestCase {
 	 * @dataProvider storedTrustPaths
 	 */
 	public function testLoadsStoredTrustPath(TrustPath $trustPath, string $stored): void {
-		$entity = PublicKeyCredentialEntity::fromPublicKeyCrendentialSource('key', $this->createSource(EmptyTrustPath::create()), 1700000000);
+		$entity = PublicKeyCredentialEntity::fromCredentialRecord('key', $this->createCredentialRecord(EmptyTrustPath::create()), 1700000000);
 		$entity->setTrustPath($stored);
 
-		$source = $entity->toPublicKeyCredentialSource();
+		$credentialRecord = $entity->toCredentialRecord();
 
-		self::assertEquals($trustPath, $source->trustPath);
+		self::assertEquals($trustPath, $credentialRecord->trustPath);
 	}
 
-	private function createSource(TrustPath $trustPath): PublicKeyCredentialSource {
-		return PublicKeyCredentialSource::create(
+	private function createCredentialRecord(TrustPath $trustPath): CredentialRecord {
+		return CredentialRecord::create(
 			'credential id',
 			'public-key',
 			['usb'],

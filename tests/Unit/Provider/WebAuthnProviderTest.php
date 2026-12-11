@@ -14,7 +14,6 @@ use OCA\TwoFactorWebauthn\Provider\WebAuthnLoginProvider;
 use OCA\TwoFactorWebauthn\Provider\WebAuthnProvider;
 use OCA\TwoFactorWebauthn\Service\WebAuthnManager;
 use OCA\TwoFactorWebauthn\Settings\Personal;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialRequestOptions;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -94,7 +93,7 @@ class WebAuthnProviderTest extends TestCase {
 
 	public function testGetTemplate(): void {
 		$user = $this->createMock(IUser::class);
-		$key = new PublicKeyCredentialRequestOptions('challenge');
+		$key = ['challenge' => 'Y2hhbGxlbmdl', 'rpId' => 'my.next.cloud'];
 		$serverHost = 'my.next.cloud';
 		$this->request->expects(self::once())
 			->method('getServerHost')

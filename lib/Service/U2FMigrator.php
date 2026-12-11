@@ -12,8 +12,8 @@ namespace OCA\TwoFactorWebauthn\Service;
 use OCA\TwoFactorWebauthn\Db\Registration;
 use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\Uuid;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\AttestationStatement;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\CredentialRecord;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialDescriptor;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialSource;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\EmptyTrustPath;
 
 class U2FMigrator {
@@ -30,7 +30,7 @@ class U2FMigrator {
 		return Uuid::fromString('00000000-0000-0000-0000-000000000000');
 	}
 
-	public function migrateU2FRegistration(Registration $registration): PublicKeyCredentialSource {
+	public function migrateU2FRegistration(Registration $registration): CredentialRecord {
 		// It is not recommended enabling attestation if not strictly
 		// required. It is only required in super high security contexts
 		// as it complicates the whole second factor UX.
@@ -50,7 +50,7 @@ class U2FMigrator {
 		// Raw format of u2f key: 0x4 . [x: 32 bytes] . [y: 32 bytes]
 		$decodedPublicKey = base64_decode($registration->getPublicKey(), true);
 
-		return new PublicKeyCredentialSource(
+		return CredentialRecord::create(
 			$credentialId,
 			PublicKeyCredentialDescriptor::CREDENTIAL_TYPE_PUBLIC_KEY,
 			[],

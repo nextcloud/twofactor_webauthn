@@ -13,9 +13,6 @@ use ChristophWurst\Nextcloud\Testing\TestCase;
 use OCA\TwoFactorWebauthn\Controller\SettingsController;
 use OCA\TwoFactorWebauthn\Model\Device;
 use OCA\TwoFactorWebauthn\Service\WebAuthnManager;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialCreationOptions;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialRpEntity;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialUserEntity;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IUser;
@@ -51,11 +48,11 @@ class SettingsControllerTest extends TestCase {
 		$this->userSession->expects(self::once())
 			->method('getUser')
 			->willReturn($user);
-		$publicKeyCredentialCreationOptions = new PublicKeyCredentialCreationOptions(
-			new PublicKeyCredentialRpEntity('relying_party'),
-			new PublicKeyCredentialUserEntity('user', 'user_id', 'User'),
-			'challenge',
-		);
+		$publicKeyCredentialCreationOptions = [
+			'challenge' => 'Y2hhbGxlbmdl',
+			'rp' => ['id' => 'relying_party', 'name' => 'Nextcloud'],
+			'user' => ['id' => 'dXNlcl9pZA', 'name' => 'user', 'displayName' => 'User'],
+		];
 		$this->webauthnManager->expects(self::once())
 			->method('startRegistration')
 			->with(self::equalTo($user))

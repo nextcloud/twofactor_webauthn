@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace OCA\TwoFactorWebauthn\Db;
 
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\DB\Exception;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -136,16 +135,6 @@ class PublicKeyCredentialEntityMapper extends QBMapper {
 			->from('twofactor_webauthn_regs')
 			->where($qb->expr()->eq('user_handle', $qb->createNamedParameter($uid)));
 		return $this->findEntities($qb);
-	}
-
-	public function insertOrUpdate(Entity $entity): Entity {
-		$publicKeyCredentialEntity = $this->findPublicKeyCredential($entity->getPublicKeyCredentialId(), $entity->getUserHandle());
-		if ($publicKeyCredentialEntity !== null) {
-			$entity->setId($publicKeyCredentialEntity->getId());
-			return parent::update($entity);
-		} else {
-			return parent::insert($entity);
-		}
 	}
 
 	/**

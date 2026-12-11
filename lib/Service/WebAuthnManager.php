@@ -14,35 +14,35 @@ use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntityMapper;
 use OCA\TwoFactorWebauthn\Event\StateChanged;
 use OCA\TwoFactorWebauthn\Model\Device;
-use OCA\TwoFactorWebauthn\Repository\WebauthnPublicKeyCredentialSourceRepository;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Manager;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Signature\ECDSA;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Signature\EdDSA;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Signature\RSA;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithms;
+use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
+use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Serializer\SerializerInterface;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\AndroidKeyAttestationStatementSupport;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\AttestationObjectLoader;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\AttestationStatementSupportManager;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\FidoU2FAttestationStatementSupport;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\NoneAttestationStatementSupport;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\PackedAttestationStatementSupport;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\TPMAttestationStatementSupport;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticationExtensions\AuthenticationExtension;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticationExtensions\AuthenticationExtensionsClientInputs;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticationExtensions\ExtensionOutputCheckerHandler;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticationExtensions\AuthenticationExtensions;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticatorAssertionResponse;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticatorAssertionResponseValidator;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticatorAttestationResponse;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticatorAttestationResponseValidator;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticatorSelectionCriteria;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\CeremonyStep\CeremonyStepManagerFactory;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\Denormalizer\WebauthnSerializerFactory;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredential;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialCreationOptions;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialDescriptor;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialLoader;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialOptions;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialParameters;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialRequestOptions;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialRpEntity;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialUserEntity;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\TokenBinding\TokenBindingNotSupportedHandler;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
@@ -60,10 +60,6 @@ class WebAuthnManager {
 	 */
 	private $session;
 	/**
-	 * @var WebauthnPublicKeyCredentialSourceRepository
-	 */
-	private $repository;
-	/**
 	 * @var PublicKeyCredentialEntityMapper
 	 */
 	private $mapper;
@@ -77,7 +73,6 @@ class WebAuthnManager {
 
 	public function __construct(
 		ISession $session,
-		WebauthnPublicKeyCredentialSourceRepository $repository,
 		PublicKeyCredentialEntityMapper $mapper,
 		IEventDispatcher $eventDispatcher,
 		LoggerInterface $logger,
@@ -86,123 +81,133 @@ class WebAuthnManager {
 		private readonly ITimeFactory $time,
 	) {
 		$this->session = $session;
-		$this->repository = $repository;
 		$this->mapper = $mapper;
 		$this->eventDispatcher = $eventDispatcher;
 		$this->logger = $logger;
 	}
 
-	public function startRegistration(IUser $user, string $serverHost): PublicKeyCredentialCreationOptions {
-		$rpEntity = new PublicKeyCredentialRpEntity(
+	/**
+	 * @return array<string, mixed> the options for navigator.credentials.create() in their JSON form
+	 */
+	public function startRegistration(IUser $user, string $serverHost): array {
+		$rpEntity = PublicKeyCredentialRpEntity::create(
 			'Nextcloud',
 			$this->stripPort($serverHost),
-			null,
 		);
 
-		$userEntity = new PublicKeyCredentialUserEntity(
+		$userEntity = PublicKeyCredentialUserEntity::create(
 			$user->getUID(),
 			$user->getUID(),
 			$user->getDisplayName(),
-			null,
 		);
 
 		$challenge = $this->random->generate(32);
 
-		$timeout = 60000;
-
 		$publicKeyCredentialParametersList = [
-			new PublicKeyCredentialParameters('public-key', Algorithms::COSE_ALGORITHM_ES256),
-			new PublicKeyCredentialParameters('public-key', Algorithms::COSE_ALGORITHM_RS256),
+			PublicKeyCredentialParameters::createPk(Algorithms::COSE_ALGORITHM_ES256),
+			PublicKeyCredentialParameters::createPk(Algorithms::COSE_ALGORITHM_RS256),
 		];
 
-		$excludedPublicKeyDescriptors = [
-		];
-
-		$authenticatorSelectionCriteria = new AuthenticatorSelectionCriteria(
+		$authenticatorSelectionCriteria = AuthenticatorSelectionCriteria::create(
 			AuthenticatorSelectionCriteria::AUTHENTICATOR_ATTACHMENT_NO_PREFERENCE,
 			AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_DISCOURAGED,
 			AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_NO_PREFERENCE,
-			false,
 		);
 
-		$publicKeyCredentialCreationOptions = new PublicKeyCredentialCreationOptions(
+		$publicKeyCredentialCreationOptions = PublicKeyCredentialCreationOptions::create(
 			$rpEntity,
 			$userEntity,
 			$challenge,
 			$publicKeyCredentialParametersList,
 			$authenticatorSelectionCriteria,
 			PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
-			$excludedPublicKeyDescriptors,
-			$timeout,
+			timeout: 60000,
 		);
 
-		$this->session->set(self::TWOFACTORAUTH_WEBAUTHN_REGISTRATION, $publicKeyCredentialCreationOptions->jsonSerialize());
-
-		return $publicKeyCredentialCreationOptions;
+		return $this->storeOptions(self::TWOFACTORAUTH_WEBAUTHN_REGISTRATION, $publicKeyCredentialCreationOptions);
 	}
 
 	private function buildPacketAttestationStatementSupport(): PackedAttestationStatementSupport {
-		// Cose Algorithm Manager
-		$coseAlgorithmManager = new Manager();
-		$coseAlgorithmManager->add(new ECDSA\ES256());
-		$coseAlgorithmManager->add(new ECDSA\ES512());
-		$coseAlgorithmManager->add(new EdDSA\EdDSA());
-		$coseAlgorithmManager->add(new RSA\RS1());
-		$coseAlgorithmManager->add(new RSA\RS256());
-		$coseAlgorithmManager->add(new RSA\RS512());
+		$coseAlgorithmManager = Manager::create()->add(
+			ECDSA\ES256::create(),
+			ECDSA\ES512::create(),
+			// Older authenticators still sign their attestation with SHA-1
+			RSA\RS1::create(acknowledgeInsecureAlgorithm: true),
+			RSA\RS256::create(),
+			RSA\RS512::create(),
+		);
+		// EdDSA needs the optional sodium extension
+		if (EdDSA\EdDSA::isSupported()) {
+			$coseAlgorithmManager->add(new EdDSA\EdDSA());
+		}
 
-		return new PackedAttestationStatementSupport($coseAlgorithmManager);
+		return PackedAttestationStatementSupport::create($coseAlgorithmManager);
 	}
 
 	private function buildAttestationStatementSupportManager(): AttestationStatementSupportManager {
-		// Attestation Statement Support Manager
-		$attestationStatementSupportManager = new AttestationStatementSupportManager();
-		$attestationStatementSupportManager->add(new NoneAttestationStatementSupport());
-		$attestationStatementSupportManager->add(new FidoU2FAttestationStatementSupport());
-		$attestationStatementSupportManager->add(new AndroidKeyAttestationStatementSupport());
-		$attestationStatementSupportManager->add(new TPMAttestationStatementSupport());
-		$attestationStatementSupportManager->add($this->buildPacketAttestationStatementSupport());
-
-		return $attestationStatementSupportManager;
+		// The manager supports the "none" format by itself
+		return AttestationStatementSupportManager::create([
+			FidoU2FAttestationStatementSupport::create(),
+			AndroidKeyAttestationStatementSupport::create(),
+			// Some TPMs still sign their attestation with SHA-1
+			TPMAttestationStatementSupport::create($this->time, acknowledgeInsecureAlgorithm: true),
+			$this->buildPacketAttestationStatementSupport(),
+		]);
 	}
 
-	public function buildPublicKeyCredentialLoader(AttestationStatementSupportManager $attestationStatementSupportManager): PublicKeyCredentialLoader {
-		// Attestation Object Loader
-		$attestationObjectLoader = new AttestationObjectLoader($attestationStatementSupportManager);
-
-		// Public Key Credential Loader
-		$publicKeyCredentialLoader = new PublicKeyCredentialLoader($attestationObjectLoader);
-		return $publicKeyCredentialLoader;
+	/**
+	 * @param AttestationStatementSupportManager $attestationStatementSupportManager the attestation formats to read, only needed for registration responses
+	 */
+	private function buildSerializer(AttestationStatementSupportManager $attestationStatementSupportManager): SerializerInterface {
+		return (new WebauthnSerializerFactory($attestationStatementSupportManager))->create();
 	}
 
-	public function finishRegister(IUser $user, string $name, $data): Device {
+	/**
+	 * Keeps the options in the session for the second step of the ceremony
+	 *
+	 * @return array<string, mixed> the options as decoded JSON
+	 */
+	private function storeOptions(string $key, PublicKeyCredentialOptions $options): array {
+		$json = $this->buildSerializer(AttestationStatementSupportManager::create())->serialize(
+			$options,
+			'json',
+			[AbstractObjectNormalizer::SKIP_NULL_VALUES => true],
+		);
+		/** @var array<string, mixed> $jsonOptions */
+		$jsonOptions = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+		$this->session->set($key, $jsonOptions);
+
+		return $jsonOptions;
+	}
+
+	/**
+	 * @template T of PublicKeyCredentialOptions
+	 * @param class-string<T> $class
+	 * @return T
+	 */
+	private function loadOptions(SerializerInterface $serializer, string $key, string $class): PublicKeyCredentialOptions {
+		return $serializer->deserialize(json_encode($this->session->get($key), JSON_THROW_ON_ERROR), $class, 'json');
+	}
+
+	public function finishRegister(IUser $user, string $name, string $data): Device {
 		if (!$this->session->exists(self::TWOFACTORAUTH_WEBAUTHN_REGISTRATION)) {
 			throw new Exception('Twofactor Webauthn registration process was not properly initialized');
 		}
-		// Retrieve the PublicKeyCredentialCreationOptions object created earlier
-		$publicKeyCredentialCreationOptions = PublicKeyCredentialCreationOptions::createFromArray($this->session->get(self::TWOFACTORAUTH_WEBAUTHN_REGISTRATION));
-
-		// The token binding handler
-		$tokenBindingHandler = new TokenBindingNotSupportedHandler();
 
 		$attestationStatementSupportManager = $this->buildAttestationStatementSupportManager();
-
-		$publicKeyCredentialLoader = $this->buildPublicKeyCredentialLoader($attestationStatementSupportManager);
-
-		// Extension Output Checker Handler
-		$extensionOutputCheckerHandler = new ExtensionOutputCheckerHandler();
-
-		// Authenticator Attestation Response Validator
-		$authenticatorAttestationResponseValidator = new AuthenticatorAttestationResponseValidator(
-			$attestationStatementSupportManager,
-			$this->repository,
-			$tokenBindingHandler,
-			$extensionOutputCheckerHandler
+		$serializer = $this->buildSerializer($attestationStatementSupportManager);
+		$ceremonyStepManagerFactory = new CeremonyStepManagerFactory();
+		$ceremonyStepManagerFactory->setAttestationStatementSupportManager($attestationStatementSupportManager);
+		$authenticatorAttestationResponseValidator = AuthenticatorAttestationResponseValidator::create(
+			$ceremonyStepManagerFactory->creationCeremony(),
 		);
 
+		// Retrieve the PublicKeyCredentialCreationOptions object created earlier
+		$publicKeyCredentialCreationOptions = $this->loadOptions($serializer, self::TWOFACTORAUTH_WEBAUTHN_REGISTRATION, PublicKeyCredentialCreationOptions::class);
+
 		// Load the data
-		$publicKeyCredential = $publicKeyCredentialLoader->load($data);
-		$response = $publicKeyCredential->getResponse();
+		$publicKeyCredential = $serializer->deserialize($data, PublicKeyCredential::class, 'json');
+		$response = $publicKeyCredential->response;
 
 		// Check if the response is an Authenticator Attestation Response
 		if (!$response instanceof AuthenticatorAttestationResponse) {
@@ -210,15 +215,15 @@ class WebAuthnManager {
 		}
 
 		// Check the response against the request
-		$publicKeyCredentialSource = $authenticatorAttestationResponseValidator->check(
+		$credentialRecord = $authenticatorAttestationResponseValidator->check(
 			$response,
 			$publicKeyCredentialCreationOptions,
 			$this->stripPort($this->request->getServerHost()),
 		);
 
-		$entity = PublicKeyCredentialEntity::fromPublicKeyCrendentialSource(
+		$entity = PublicKeyCredentialEntity::fromCredentialRecord(
 			$name,
-			$publicKeyCredentialSource,
+			$credentialRecord,
 			$this->time->getTime(),
 		);
 		$entity = $this->mapper->insert($entity);
@@ -258,88 +263,75 @@ class WebAuthnManager {
 
 		// List of registered PublicKeyCredentialDescriptor classes associated to the user
 		return array_map(
-			fn (PublicKeyCredentialEntity $credential) => $credential->toPublicKeyCredentialSource()->getPublicKeyCredentialDescriptor(),
+			fn (PublicKeyCredentialEntity $credential) => $credential->toCredentialRecord()->getPublicKeyCredentialDescriptor(),
 			$activeDevices
 		);
 	}
 
-	public function startAuthenticate(IUser $user, string $serverHost): PublicKeyCredentialRequestOptions {
-		// Extensions
-		$extensions = new AuthenticationExtensionsClientInputs();
-		$extensions->add(new AuthenticationExtension('loc', true));
-		$extensions->add(new AuthenticationExtension('appid', "https://$serverHost"));
+	/**
+	 * @return array<string, mixed> the options for navigator.credentials.get() in their JSON form
+	 */
+	public function startAuthenticate(IUser $user, string $serverHost): array {
+		$extensions = AuthenticationExtensions::create([
+			AuthenticationExtension::create('loc', true),
+			AuthenticationExtension::create('appid', "https://$serverHost"),
+		]);
 
-		$publicKeyCredentialRequestOptions = new PublicKeyCredentialRequestOptions(
+		$publicKeyCredentialRequestOptions = PublicKeyCredentialRequestOptions::create(
 			$this->random->generate(32),
-			null,
+			$this->stripPort($serverHost),
 			$this->getAllowedCredentials($user->getUID()),
-			null,
+			PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_DISCOURAGED,
 			60000,
 			$extensions,
 		);
-		$publicKeyCredentialRequestOptions
-			->setRpId($this->stripPort($serverHost))
-			->setUserVerification(PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_DISCOURAGED);
 
-		$this->session->set(self::TWOFACTORAUTH_WEBAUTHN_REQUEST, $publicKeyCredentialRequestOptions->jsonSerialize());
-
-		return $publicKeyCredentialRequestOptions;
+		return $this->storeOptions(self::TWOFACTORAUTH_WEBAUTHN_REQUEST, $publicKeyCredentialRequestOptions);
 	}
 
-	public function finishAuthenticate(IUser $user, string $data) {
+	public function finishAuthenticate(IUser $user, string $data): bool {
 		if (!$this->session->exists(self::TWOFACTORAUTH_WEBAUTHN_REQUEST)) {
 			throw new Exception('Twofactor Webauthn request process was not properly initialized');
 		}
 
+		$serializer = $this->buildSerializer(AttestationStatementSupportManager::create());
+
 		// Retrieve the Options passed to the device
-		$publicKeyCredentialRequestOptions = PublicKeyCredentialRequestOptions::createFromArray($this->session->get(self::TWOFACTORAUTH_WEBAUTHN_REQUEST));
+		$publicKeyCredentialRequestOptions = $this->loadOptions($serializer, self::TWOFACTORAUTH_WEBAUTHN_REQUEST, PublicKeyCredentialRequestOptions::class);
 		// Update in case some devices where deactivated in-between
 		$publicKeyCredentialRequestOptions->allowCredentials = $this->getAllowedCredentials($user->getUID());
 
-		$attestationStatementSupportManager = $this->buildAttestationStatementSupportManager();
-
-		$publicKeyCredentialLoader = $this->buildPublicKeyCredentialLoader($attestationStatementSupportManager);
-
-		// Public Key Credential Source Repository
-		$publicKeyCredentialSourceRepository = $this->repository;
-
-		// The token binding handler
-		$tokenBindingHandler = new TokenBindingNotSupportedHandler();
-
-		// Extension Output Checker Handler
-		$extensionOutputCheckerHandler = new ExtensionOutputCheckerHandler();
-
-		$coseAlgorithmManager = new Manager();
-		$coseAlgorithmManager->add(new ECDSA\ES256());
-		$coseAlgorithmManager->add(new RSA\RS256());
-
-		// Authenticator Assertion Response Validator
-		$authenticatorAssertionResponseValidator = new AuthenticatorAssertionResponseValidator(
-			$publicKeyCredentialSourceRepository,
-			$tokenBindingHandler,
-			$extensionOutputCheckerHandler,
-			$coseAlgorithmManager
+		// The factory's default algorithms, ES256 and RS256, are the ones startRegistration() offers
+		$authenticatorAssertionResponseValidator = AuthenticatorAssertionResponseValidator::create(
+			(new CeremonyStepManagerFactory())->requestCeremony(),
 		);
 
 		try {
-
 			// Load the data
-			$publicKeyCredential = $publicKeyCredentialLoader->load($data);
-			$response = $publicKeyCredential->getResponse();
+			$publicKeyCredential = $serializer->deserialize($data, PublicKeyCredential::class, 'json');
+			$response = $publicKeyCredential->response;
 
 			// Check if the response is an Authenticator Assertion Response
 			if (!$response instanceof AuthenticatorAssertionResponse) {
 				throw new \RuntimeException('Not an authenticator assertion response');
 			}
 
-			// Check the response against the attestation request
-			$authenticatorAssertionResponseValidator->check(
-				$publicKeyCredential->getRawId(),
-				$publicKeyCredential->getResponse(),
+			$entity = $this->mapper->findPublicKeyCredential(base64_encode($publicKeyCredential->rawId), $user->getUID());
+			if ($entity === null) {
+				throw new \RuntimeException('Unknown credential');
+			}
+
+			// Check the response against the request
+			$credentialRecord = $authenticatorAssertionResponseValidator->check(
+				$entity->toCredentialRecord(),
+				$response,
 				$publicKeyCredentialRequestOptions,
 				$this->stripPort($this->request->getServerHost()),
 				$user->getUID() // User handle
 			);
+
+			$entity->setCounter($credentialRecord->counter);
+			$this->mapper->update($entity);
 
 			return true;
 		} catch (Throwable $e) {
