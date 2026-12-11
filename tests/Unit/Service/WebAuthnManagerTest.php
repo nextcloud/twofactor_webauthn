@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\TwoFactorWebauthn\Tests\Unit\Service;
 
-use OCA\TwoFactorWebauthn\AuditLog\AuditEvent;
+use OCA\TwoFactorWebauthn\AuditLog\AuditLogger;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntityMapper;
 use OCA\TwoFactorWebauthn\Event\StateChanged;
@@ -48,6 +48,7 @@ class WebAuthnManagerTest extends TestCase {
 	private IRequest&MockObject $request;
 	private ISecureRandom&MockObject $random;
 	private ITimeFactory&MockObject $time;
+	private AuditLogger&MockObject $auditLogger;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -60,6 +61,7 @@ class WebAuthnManagerTest extends TestCase {
 		$this->request = $this->createMock(IRequest::class);
 		$this->random = $this->createMock(ISecureRandom::class);
 		$this->time = $this->createMock(ITimeFactory::class);
+		$this->auditLogger = $this->createMock(AuditLogger::class);
 
 		$this->manager = new WebAuthnManager(
 			$this->session,
@@ -70,21 +72,8 @@ class WebAuthnManagerTest extends TestCase {
 			$this->request,
 			$this->random,
 			$this->time,
+			$this->auditLogger,
 		);
-	}
-
-	/**
-	 * Records every event dispatched through dispatchTyped.
-	 *
-	 * @return \ArrayObject<int, object>
-	 */
-	private function captureTypedEvents(): \ArrayObject {
-		$events = new \ArrayObject();
-		$this->eventDispatcher->method('dispatchTyped')
-			->willReturnCallback(static function (object $event) use ($events): void {
-				$events[] = $event;
-			});
-		return $events;
 	}
 
 	private function mockRegistrations(IUser $user, int $nr): void {
@@ -133,13 +122,16 @@ class WebAuthnManagerTest extends TestCase {
 		$this->mapper->expects(self::once())
 			->method('delete')
 			->with($reg);
-		$events = $this->captureTypedEvents();
+		$this->eventDispatcher->expects(self::once())
+			->method('dispatchTyped')
+			->with(
+				self::equalTo(new StateChanged($user, false))
+			);
+		$this->auditLogger->expects(self::once())
+			->method('deviceRemoved')
+			->with($user, 420);
 
 		$this->manager->removeDevice($user, 420);
-
-		self::assertCount(2, $events);
-		self::assertEquals(new StateChanged($user, false), $events[0]);
-		self::assertEquals(AuditEvent::deviceRemoved($user, 420), $events[1]);
 	}
 
 	public function testChangeActivationStateLogsAuditEvent(): void {
@@ -154,24 +146,22 @@ class WebAuthnManagerTest extends TestCase {
 		$this->mapper->expects(self::once())
 			->method('update')
 			->with($reg);
-		$events = $this->captureTypedEvents();
+		$this->auditLogger->expects(self::once())
+			->method('deviceStateChanged')
+			->with($user, 420, false);
 
 		$this->manager->changeActivationState($user, 420, false);
-
-		self::assertCount(2, $events);
-		self::assertEquals(AuditEvent::deviceStateChanged($user, 420, false), $events[1]);
 	}
 
 	public function testDeactivateAllDevicesLogsAuditEvent(): void {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('user123');
 		$this->mockRegistrations($user, 2);
-		$events = $this->captureTypedEvents();
+		$this->auditLogger->expects(self::once())
+			->method('providerDisabled')
+			->with($user);
 
 		$this->manager->deactivateAllDevices($user);
-
-		self::assertCount(2, $events);
-		self::assertEquals(AuditEvent::providerDisabled($user), $events[1]);
 	}
 
 	public function testStartRegistrationFirstDevice(): void {

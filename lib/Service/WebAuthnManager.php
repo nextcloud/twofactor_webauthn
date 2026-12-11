@@ -15,7 +15,7 @@ use Cose\Algorithm\Signature\EdDSA;
 use Cose\Algorithm\Signature\RSA;
 use Cose\Algorithms;
 use Exception;
-use OCA\TwoFactorWebauthn\AuditLog\AuditEvent;
+use OCA\TwoFactorWebauthn\AuditLog\AuditLogger;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntityMapper;
 use OCA\TwoFactorWebauthn\Event\StateChanged;
@@ -85,6 +85,7 @@ class WebAuthnManager {
 		private readonly IRequest $request,
 		private readonly ISecureRandom $random,
 		private readonly ITimeFactory $time,
+		private readonly AuditLogger $auditLogger,
 	) {
 		$this->session = $session;
 		$this->repository = $repository;
@@ -224,7 +225,7 @@ class WebAuthnManager {
 		);
 		$entity = $this->mapper->insert($entity);
 		$this->eventDispatcher->dispatch(StateChanged::class, new StateChanged($user, true));
-		$this->eventDispatcher->dispatchTyped(AuditEvent::deviceRegistered($user, $entity->getId()));
+		$this->auditLogger->deviceRegistered($user, $entity->getId());
 		return Device::fromPublicKeyCredentialEntity($entity);
 	}
 
@@ -359,7 +360,7 @@ class WebAuthnManager {
 		$this->mapper->delete($credential);
 
 		$this->eventDispatcher->dispatchTyped(new StateChanged($user, false));
-		$this->eventDispatcher->dispatchTyped(AuditEvent::deviceRemoved($user, $id));
+		$this->auditLogger->deviceRemoved($user, $id);
 	}
 
 	public function deactivateAllDevices(IUser $user) {
@@ -369,7 +370,7 @@ class WebAuthnManager {
 		}
 
 		$this->eventDispatcher->dispatchTyped(new StateChanged($user, false, true));
-		$this->eventDispatcher->dispatchTyped(AuditEvent::providerDisabled($user));
+		$this->auditLogger->providerDisabled($user);
 	}
 
 	public function changeActivationState(IUser $user, int $id, bool $active) {
@@ -380,6 +381,6 @@ class WebAuthnManager {
 		$this->mapper->update($credential);
 
 		$this->eventDispatcher->dispatchTyped(new StateChanged($user, $active));
-		$this->eventDispatcher->dispatchTyped(AuditEvent::deviceStateChanged($user, $id, $active));
+		$this->auditLogger->deviceStateChanged($user, $id, $active);
 	}
 }
