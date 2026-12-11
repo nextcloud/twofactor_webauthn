@@ -21,6 +21,10 @@ OC.L10N.register(
     "You are accessing this site via an insecure connection. Browsers might therefore refuse the WebAuthn authentication." : "K tomuto webu přistupujete přes nezabezpečené připojení. Prohlížeče proto mohou odmítnout WebAuthn ověřování.",
     "Set up a security key as a second factor." : "Nastavit klíč zabezpečení jako druhý faktor.",
     "Your security key was added successfully. You are now being redirected to the login page." : "Váš klíč zabezpečení byl úspěšně přidán. Nyní budete přesměrování na přihlašovací stránku.",
+    "Unnamed device" : "Nepojmenované zařízení",
+    "Cancel" : "Zrušit",
+    "Delete" : "Smazat",
+    "Device name" : "Název zařízení",
     "All security keys are deactivated." : "Veškeré klíče zabezpečení jsou deaktivovány.",
     "Server error while trying to complete security key registration" : "Při pokusu o dokončení registrace klíče zabezpečení došlo k chybě"
 },

@@ -8,6 +8,7 @@
     "WebAuthn two-factor provider" : "WebAuthn 兩步驟提供者",
     "A two-factor provider for WebAuthn devices" : "WebAuthn 裝置的兩步驟提供者",
     "Add security key" : "新增安全金鑰",
+    "Confirm with your passkey or security key" : "使用您的通行金鑰或安全金鑰確認",
     "Name your security key" : "為您的安全金鑰命名",
     "Add" : "新增",
     "Adding your security key …" : "新增您的安全金鑰⋯⋯",
@@ -23,7 +24,9 @@
     "Unnamed device" : "未命名的裝置",
     "Cancel" : "取消",
     "Delete" : "刪除",
+    "Add passkey or security key" : "新增通行金鑰或安全金鑰",
     "Device name" : "裝置名稱",
+    "Delete {name}?" : "刪除 {name}？",
     "All security keys are deactivated." : "所有安全金鑰均已停用。",
     "Server error while trying to complete security key registration" : "嘗試完成安全金鑰註冊時發生伺服器錯誤。"
 },"pluralForm" :"nplurals=1; plural=0;"

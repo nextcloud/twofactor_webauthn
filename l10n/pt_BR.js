@@ -26,6 +26,7 @@ OC.L10N.register(
     "Cancel" : "Cancelar",
     "Delete" : "Excluir",
     "Device name" : "Nome do dispositivo",
+    "Delete {name}?" : "Excluir {name}?",
     "All security keys are deactivated." : "Todas as chaves de segurança estão desativadas.",
     "Server error while trying to complete security key registration" : "Erro do servidor ao tentar concluir o registro da chave de segurança"
 },

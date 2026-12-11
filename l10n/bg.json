@@ -19,6 +19,10 @@
     "You are accessing this site via an insecure connection. Browsers might therefore refuse the WebAuthn authentication." : "Вие осъществявате достъп до този сайт чрез незащитена връзка. Следователно браузърите могат да откажат WebAuthn удостоверяване.",
     "Set up a security key as a second factor." : "Задайте ключ за сигурност като втори фактор.",
     "Your security key was added successfully. You are now being redirected to the login page." : "Вашият ключ за защита бе добавен успешно. Сега сте пренасочени към страницата за вход.",
+    "Unnamed device" : "Устройство без име",
+    "Cancel" : "Отказ",
+    "Delete" : "Изтриване",
+    "Device name" : "Име на устройството",
     "All security keys are deactivated." : "Всички ключове за защита са деактивирани.",
     "Server error while trying to complete security key registration" : "Грешка в сървъра при опит за завършване на регистрацията на ключ за защита"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"

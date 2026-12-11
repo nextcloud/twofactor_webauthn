@@ -1,4 +1,6 @@
 { "translations": {
-    "Add" : "যোগ করুন"
+    "Add" : "যোগ করুন",
+    "Cancel" : "Cancel",
+    "Delete" : "Delete"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
 }

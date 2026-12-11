@@ -11,6 +11,10 @@ OC.L10N.register(
     "Retry" : "Retentar",
     "An error occurred. Please try again." : "Prodúxose un error. Volvi tentalo.",
     "Your browser does not support WebAuthn." : "El restolador nun ye compatible con WebAuthn.",
+    "Unnamed device" : "Preséu ensin nome",
+    "Cancel" : "Cancel",
+    "Delete" : "Delete",
+    "Device name" : "Nome del preséu",
     "All security keys are deactivated." : "Toles llaves de seguranza tán desactivaes."
 },
 "nplurals=2; plural=(n != 1);");

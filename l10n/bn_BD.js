@@ -1,6 +1,8 @@
 OC.L10N.register(
     "twofactor_webauthn",
     {
-    "Add" : "যোগ করুন"
+    "Add" : "যোগ করুন",
+    "Cancel" : "Cancel",
+    "Delete" : "Delete"
 },
 "nplurals=2; plural=(n != 1);");

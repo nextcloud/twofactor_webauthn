@@ -22,6 +22,10 @@ OC.L10N.register(
     "You are accessing this site via an insecure connection. Browsers might therefore refuse the WebAuthn authentication." : "Esteu accedint a aquest lloc mitjançant una connexió insegura. Per tant, els navegadors poden rebutjar l'autenticació WebAuthn.",
     "Set up a security key as a second factor." : "Configureu una clau de seguretat com a segon factor.",
     "Your security key was added successfully. You are now being redirected to the login page." : "La teva clau de seguretat s'ha afegit correctament. Ara se us redirigirà a la pàgina d'inici de sessió.",
+    "Unnamed device" : "Dispositiu sense nom",
+    "Cancel" : "Cancel·la",
+    "Delete" : "Suprimeix",
+    "Device name" : "Nom del dispositiu",
     "All security keys are deactivated." : "Totes les claus de seguretat estan desactivades.",
     "Server error while trying to complete security key registration" : "Error del servidor en intentar completar el registre de la clau de seguretat"
 },

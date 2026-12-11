@@ -24,6 +24,7 @@
     "Cancel" : "Cancelar",
     "Delete" : "Excluir",
     "Device name" : "Nome do dispositivo",
+    "Delete {name}?" : "Excluir {name}?",
     "All security keys are deactivated." : "Todas as chaves de segurança estão desativadas.",
     "Server error while trying to complete security key registration" : "Erro do servidor ao tentar concluir o registro da chave de segurança"
 },"pluralForm" :"nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
