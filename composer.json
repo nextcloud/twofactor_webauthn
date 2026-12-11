@@ -20,7 +20,7 @@
 	},
 	"require-dev": {
 		"christophwurst/nextcloud_testing": "^1.1.3",
-		"phpunit/phpunit": "^9.6.39",
+		"phpunit/phpunit": "^13.5.1",
 		"roave/security-advisories": "dev-master"
 	},
 	"scripts": {
