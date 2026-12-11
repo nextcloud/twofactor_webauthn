@@ -24,7 +24,7 @@
 		"roave/security-advisories": "dev-master"
 	},
 	"scripts": {
-		"lint": "find . -name \\*.php -not -path './vendor/*' -print0 | xargs -0 -n1 php -l",
+		"lint": "find . -name \\*.php -not -path './vendor/*' -not -path './lib/Vendor/*' -print0 | xargs -0 -n1 php -l",
 		"cs:check": "php-cs-fixer fix --dry-run --diff",
 		"cs:fix": "php-cs-fixer fix",
 		"psalm": "psalm",
@@ -35,11 +35,33 @@
 		"test:acceptance:dev": "phpunit -c tests/phpunit.xml tests/Acceptance --no-coverage",
 		"test:unit:dev": "phpunit -c tests/phpunit.xml tests/Unit --no-coverage --order-by=defects --stop-on-defect --fail-on-warning --stop-on-error --stop-on-failure",
 		"post-install-cmd": [
-			"@composer bin all install --ansi"
+			"@composer bin all install --ansi",
+			"@php vendor/bin/strauss.phar"
 		],
 		"post-update-cmd": [
-			"@composer bin all update --ansi"
+			"@composer bin all update --ansi",
+			"@php vendor/bin/strauss.phar"
 		]
+	},
+	"extra": {
+		"strauss": {
+			"target_directory": "lib/Vendor",
+			"namespace_prefix": "OCA\\TwoFactorWebauthn\\Vendor\\",
+			"packages": [
+				"web-auth/webauthn-lib"
+			],
+			"exclude_from_copy": {
+				"packages": [
+					"psr/clock",
+					"psr/event-dispatcher",
+					"psr/http-client",
+					"psr/http-factory",
+					"psr/http-message",
+					"psr/log"
+				]
+			},
+			"functions_prefix": false
+		}
 	},
 	"config": {
 		"optimize-autoloader": true,

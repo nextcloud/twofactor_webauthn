@@ -13,11 +13,11 @@ namespace OCA\TwoFactorWebauthn\Repository;
 use BadMethodCallException;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntityMapper;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestedCredentialData;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialSource;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialSourceRepository;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialUserEntity;
 use OCP\AppFramework\Utility\ITimeFactory;
-use Webauthn\AttestedCredentialData;
-use Webauthn\PublicKeyCredentialSource;
-use Webauthn\PublicKeyCredentialSourceRepository;
-use Webauthn\PublicKeyCredentialUserEntity;
 
 class WebauthnPublicKeyCredentialSourceRepository implements PublicKeyCredentialSourceRepository {
 	/**

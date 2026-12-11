@@ -31,7 +31,7 @@
 /src
 /tests
 /test-results
-/vendor/bin
+/vendor
 /renovate.json
 /webpack*.config.*
 /vendor-bin

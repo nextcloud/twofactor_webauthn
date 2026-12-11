@@ -6,6 +6,7 @@ all: install
 
 clean:
 	rm -rf vendor
+	rm -rf lib/Vendor
 	rm -rf node_modules
 	rm -rf js/build
 

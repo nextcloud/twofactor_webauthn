@@ -14,6 +14,7 @@ use OCA\TwoFactorWebauthn\Provider\WebAuthnLoginProvider;
 use OCA\TwoFactorWebauthn\Provider\WebAuthnProvider;
 use OCA\TwoFactorWebauthn\Service\WebAuthnManager;
 use OCA\TwoFactorWebauthn\Settings\Personal;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialRequestOptions;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -23,7 +24,6 @@ use OCP\Template;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
-use Webauthn\PublicKeyCredentialRequestOptions;
 
 class WebAuthnProviderTest extends TestCase {
 

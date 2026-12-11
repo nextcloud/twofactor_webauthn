@@ -8,6 +8,9 @@
     <include>
       <directory suffix=".php">../lib</directory>
     </include>
+    <exclude>
+      <directory suffix=".php">../lib/Vendor</directory>
+    </exclude>
     <report>
       <clover outputFile="./clover.unit.xml"/>
     </report>

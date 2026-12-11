@@ -59,6 +59,7 @@ Three independent webpack bundles, each mounted into a Nextcloud template.
 - **Registration**: `appinfo/info.xml` declares the app metadata. `AppInfo/Application.php` registers event listeners and services via the Nextcloud bootstrap API (`IBootstrap`).
 - **InitialState**: PHP controllers push data to the frontend via `IInitialStateService`; Vue components read it with `loadState()`.
 - **Events**: State changes dispatch events from `lib/Event/`; listeners in `lib/Listener/` react to them for activity logging and registry updates.
+- **Bundled library**: `composer install` runs Strauss, which copies `web-auth/webauthn-lib` and its dependencies to `lib/Vendor` (git-ignored) under the namespace `OCA\TwoFactorWebauthn\Vendor\`, so they cannot clash with the copy the server ships. Import them by that name (`use OCA\TwoFactorWebauthn\Vendor\Webauthn\…`). `AppInfo/Application.php` loads only `lib/Vendor/autoload.php`; `vendor/` is only used for development and tests and is not part of the release. The packages in `extra.strauss.exclude_from_copy` are not bundled: the server provides them. Strauss is installed from its release phar, pinned in `vendor-bin/strauss/composer.json`: on an update, change the version, URL and `shasum` together, then run `composer bin strauss update`.
 - **REUSE & SPDX**: Every file requires an SPDX license header. **New files must use `AGPL-3.0-or-later`, never `AGPL-3.0-only`**. Header format:
   ```php
   /**
