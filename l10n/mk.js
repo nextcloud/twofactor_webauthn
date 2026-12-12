@@ -26,6 +26,7 @@ OC.L10N.register(
     "Cancel" : "Откажи",
     "Delete" : "Избриши",
     "Device name" : "Име на уред",
+    "Delete {name}?" : "Избриши {name}?",
     "All security keys are deactivated." : "Сите безбедносни клучеви се деактивирани.",
     "Server error while trying to complete security key registration" : "Грешка на серверот при обидот за завршување на регистрацијата на безбедносен клуч"
 },

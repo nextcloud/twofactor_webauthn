@@ -19,6 +19,8 @@
     "An error occurred. Please try again." : "發生錯誤。請再試一次。",
     "Your browser does not support WebAuthn." : "您的瀏覽器不支援 WebAuthn。",
     "You are accessing this site via an insecure connection. Browsers might therefore refuse the WebAuthn authentication." : "您正在透過不安全的連線存取此網站。瀏覽器可能會因此拒絕 WebAuthn 驗證。",
+    "Added {date}" : "已新增 {date}",
+    "Delete {name}" : "刪除 {name}",
     "Set up a security key as a second factor." : "設定安全金鑰作為第二步驟。",
     "Your security key was added successfully. You are now being redirected to the login page." : "您的安全金鑰已新增成功。您現在會被重新導向至登入頁面。",
     "Unnamed device" : "未命名的裝置",
@@ -27,6 +29,7 @@
     "Add passkey or security key" : "新增通行金鑰或安全金鑰",
     "Device name" : "裝置名稱",
     "Delete {name}?" : "刪除 {name}？",
+    "You will no longer be able to use it as a second factor." : "您將無法再將其用作第二種驗證因素。",
     "All security keys are deactivated." : "所有安全金鑰均已停用。",
     "Server error while trying to complete security key registration" : "嘗試完成安全金鑰註冊時發生伺服器錯誤。"
 },"pluralForm" :"nplurals=1; plural=0;"
