@@ -19,6 +19,7 @@ OC.L10N.register(
     "An error occurred. Please try again." : "发生错误。请重试。",
     "Your browser does not support WebAuthn." : "您的浏览器不支持 WebAuthn。",
     "You are accessing this site via an insecure connection. Browsers might therefore refuse the WebAuthn authentication." : "您正在通过不安全的连接访问此网站。浏览器可能因此拒绝使用 WebAuthn 验证。",
+    "Delete {name}" : "删除 {name}",
     "Set up a security key as a second factor." : "使用安全密钥进行两步验证",
     "Your security key was added successfully. You are now being redirected to the login page." : "您的安全密钥已添加成功。您将被重定向到登录页面。",
     "Unnamed device" : "未命名的设备",
