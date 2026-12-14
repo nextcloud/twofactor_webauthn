@@ -31,6 +31,7 @@
 		"npm"
 	],
 	"ignoreDeps": [
+		"brianhenryie/strauss-phar",
 		"node",
 		"npm",
 		"php",

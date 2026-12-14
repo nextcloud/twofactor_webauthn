@@ -10,11 +10,11 @@ declare(strict_types=1);
 namespace OCA\TwoFactorWebauthn\Service;
 
 use OCA\TwoFactorWebauthn\Db\Registration;
-use Symfony\Component\Uid\Uuid;
-use Webauthn\AttestationStatement\AttestationStatement;
-use Webauthn\PublicKeyCredentialDescriptor;
-use Webauthn\PublicKeyCredentialSource;
-use Webauthn\TrustPath\EmptyTrustPath;
+use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\Uuid;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\AttestationStatement;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialDescriptor;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialSource;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\EmptyTrustPath;
 
 class U2FMigrator {
 
