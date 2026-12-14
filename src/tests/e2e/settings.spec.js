@@ -25,7 +25,7 @@ test('add device and login', async ({ page }) => {
 	const keyName = randomHex()
 
 	await page.goto('./index.php/settings/user/security')
-	await page.getByRole('button', { name: 'Add passkey or security key' }).click()
+	await page.locator('#twofactor-webauthn-settings').getByRole('button', { name: 'Add passkey or security key' }).click()
 	await page.getByLabel('Device name').fill(keyName)
 	await page.getByRole('button', { name: 'Add', exact: true }).click()
 
@@ -52,7 +52,7 @@ test('add device and remove it again', async ({ page }) => {
 	await page.getByLabel('Personal').getByRole('link', { name: 'Security' }).click()
 
 	// Add a new device
-	await page.getByRole('button', { name: 'Add passkey or security key' }).click()
+	await page.locator('#twofactor-webauthn-settings').getByRole('button', { name: 'Add passkey or security key' }).click()
 	await page.getByLabel('Device name').fill(keyName)
 	await page.getByRole('button', { name: 'Add', exact: true }).click()
 
@@ -76,7 +76,7 @@ test('add device and disable it', async ({ page }) => {
 	await page.getByLabel('Personal').getByRole('link', { name: 'Security' }).click()
 
 	// Add a new device
-	await page.getByRole('button', { name: 'Add passkey or security key' }).click()
+	await page.locator('#twofactor-webauthn-settings').getByRole('button', { name: 'Add passkey or security key' }).click()
 	await page.getByLabel('Device name').fill(keyName)
 	await page.getByRole('button', { name: 'Add', exact: true }).click()
 
@@ -105,7 +105,7 @@ test('show hint when all devices are disabled', async ({ page }) => {
 	await page.getByLabel('Personal').getByRole('link', { name: 'Security' }).click()
 
 	// Add a new device
-	await page.getByRole('button', { name: 'Add passkey or security key' }).click()
+	await page.locator('#twofactor-webauthn-settings').getByRole('button', { name: 'Add passkey or security key' }).click()
 	await page.getByLabel('Device name').fill(keyName)
 	await page.getByRole('button', { name: 'Add', exact: true }).click()
 
