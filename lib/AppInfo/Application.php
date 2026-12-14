@@ -19,7 +19,7 @@ use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\User\Events\UserDeletedEvent;
 
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../Vendor/autoload.php';
 
 class Application extends App implements IBootstrap {
 	public const APP_ID = 'twofactor_webauthn';

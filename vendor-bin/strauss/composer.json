@@ -1,0 +1,22 @@
+{
+	"repositories": [
+		{
+			"type": "package",
+			"package": {
+				"name": "brianhenryie/strauss-phar",
+				"version": "0.32.0",
+				"dist": {
+					"type": "file",
+					"url": "https://github.com/BrianHenryIE/strauss/releases/download/0.32.0/strauss.phar",
+					"shasum": "a13fc248c4edd4b8d3be8085e874d5c2549d3424"
+				},
+				"bin": [
+					"strauss.phar"
+				]
+			}
+		}
+	],
+	"require": {
+		"brianhenryie/strauss-phar": "0.32.0"
+	}
+}
