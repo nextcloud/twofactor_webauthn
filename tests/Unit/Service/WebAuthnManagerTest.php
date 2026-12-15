@@ -11,26 +11,41 @@ namespace OCA\TwoFactorWebauthn\Tests\Unit\Service;
 
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntityMapper;
+use OCA\TwoFactorWebauthn\Db\Registration;
 use OCA\TwoFactorWebauthn\Event\StateChanged;
-use OCA\TwoFactorWebauthn\Repository\WebauthnPublicKeyCredentialSourceRepository;
+use OCA\TwoFactorWebauthn\Service\U2FMigrator;
 use OCA\TwoFactorWebauthn\Service\WebAuthnManager;
+use OCA\TwoFactorWebauthn\Vendor\CBOR\ByteStringObject;
+use OCA\TwoFactorWebauthn\Vendor\CBOR\MapObject;
+use OCA\TwoFactorWebauthn\Vendor\CBOR\NegativeIntegerObject;
+use OCA\TwoFactorWebauthn\Vendor\CBOR\TextStringObject;
+use OCA\TwoFactorWebauthn\Vendor\CBOR\UnsignedIntegerObject;
+use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithms;
+use OCA\TwoFactorWebauthn\Vendor\Cose\Key\Ec2Key;
+use OCA\TwoFactorWebauthn\Vendor\Cose\Key\Key;
+use OCA\TwoFactorWebauthn\Vendor\ParagonIE\ConstantTime\Base64UrlSafe;
+use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\NilUuid;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\AuthenticatorData;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\CredentialRecord;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\Exception\AuthenticatorResponseVerificationException;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\EmptyTrustPath;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
 use OCP\ISession;
 use OCP\IUser;
 use OCP\Security\ISecureRandom;
+use OpenSSLAsymmetricKey;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class WebAuthnManagerTest extends TestCase {
+	private const RP_ID = 'my.next.cloud';
+	private const CHALLENGE = 'challenge';
 
 	/** @var ISession|MockObject */
 	private $session;
-
-	/** @var WebauthnPublicKeyCredentialSourceRepository|MockObject */
-	private $repository;
 
 	/** @var PublicKeyCredentialEntityMapper|MockObject */
 	private $mapper;
@@ -47,12 +62,12 @@ class WebAuthnManagerTest extends TestCase {
 	private IRequest&MockObject $request;
 	private ISecureRandom&MockObject $random;
 	private ITimeFactory&MockObject $time;
+	private array $sessionData = [];
 
 	protected function setUp(): void {
 		parent::setUp();
 
 		$this->session = $this->createMock(ISession::class);
-		$this->repository = $this->createMock(WebauthnPublicKeyCredentialSourceRepository::class);
 		$this->mapper = $this->createMock(PublicKeyCredentialEntityMapper::class);
 		$this->eventDispatcher = $this->createMock(IEventDispatcher::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
@@ -60,9 +75,16 @@ class WebAuthnManagerTest extends TestCase {
 		$this->random = $this->createMock(ISecureRandom::class);
 		$this->time = $this->createMock(ITimeFactory::class);
 
+		$this->session->method('set')->willReturnCallback(function (string $key, mixed $value): void {
+			$this->sessionData[$key] = $value;
+		});
+		$this->session->method('exists')->willReturnCallback(fn (string $key): bool => array_key_exists($key, $this->sessionData));
+		$this->session->method('get')->willReturnCallback(fn (string $key): mixed => $this->sessionData[$key] ?? null);
+		$this->request->method('getServerHost')->willReturn(self::RP_ID);
+		$this->random->method('generate')->willReturn(self::CHALLENGE);
+
 		$this->manager = new WebAuthnManager(
 			$this->session,
-			$this->repository,
 			$this->mapper,
 			$this->eventDispatcher,
 			$this->logger,
@@ -127,79 +149,300 @@ class WebAuthnManagerTest extends TestCase {
 		$this->manager->removeDevice($user, 420);
 	}
 
-	public function testStartRegistrationFirstDevice(): void {
-		$user = $this->createMock(IUser::class);
-		$user->method('getUID')->willReturn('user123');
-		$user->method('getDisplayName')->willReturn('User 123');
-		$this->session->expects(self::once())
-			->method('set');
+	public function testStartRegistration(): void {
+		$user = $this->createUser();
 
-		$this->manager->startRegistration($user, 'my.next.cloud');
+		$options = $this->manager->startRegistration($user, self::RP_ID . ':8443');
+
+		self::assertSame($options, $this->session->get(WebAuthnManager::TWOFACTORAUTH_WEBAUTHN_REGISTRATION));
+		self::assertSame(Base64UrlSafe::encodeUnpadded(self::CHALLENGE), $options['challenge']);
+		self::assertSame(['id' => self::RP_ID, 'name' => 'Nextcloud'], $options['rp']);
+		self::assertSame(['id' => Base64UrlSafe::encodeUnpadded('user123'), 'name' => 'user123', 'displayName' => 'User 123'], $options['user']);
+		self::assertSame([
+			['type' => 'public-key', 'alg' => Algorithms::COSE_ALGORITHM_ES256],
+			['type' => 'public-key', 'alg' => Algorithms::COSE_ALGORITHM_RS256],
+		], $options['pubKeyCredParams']);
+		self::assertSame(['userVerification' => 'discouraged'], $options['authenticatorSelection']);
 	}
 
-	private function createCredential(int $id, ?int $createdAt, string $aaguid): PublicKeyCredentialEntity {
-		$credential = new PublicKeyCredentialEntity();
-		$credential->setId($id);
-		$credential->setName("key-$id");
-		$credential->setPublicKeyCredentialId(base64_encode("credential-id-$id"));
-		$credential->setType('public-key');
-		$credential->setTransports(json_encode(['usb', 'nfc']));
-		$credential->setAttestationType('none');
-		$credential->setTrustPath('[]');
-		$credential->setAaguid($aaguid);
-		$credential->setCredentialPublicKey(base64_encode('public-key'));
-		$credential->setUserHandle('user123');
-		$credential->setCounter(0);
-		$credential->setActive(true);
-		$credential->setCreatedAt($createdAt);
-		return $credential;
-	}
-
-	public function testStartAuthenticateOmitsAppIdForWebAuthnCredentials(): void {
-		$user = $this->createMock(IUser::class);
-		$user->method('getUID')->willReturn('user123');
+	public function testStartAuthenticate(): void {
+		$user = $this->createUser();
+		$device = $this->createDevice('credential id', 'public key', true);
+		$disabledDevice = $this->createDevice('disabled credential id', 'public key', false);
 		$this->mapper->method('findPublicKeyCredentials')
-			->willReturn([$this->createCredential(1, 1700000000, 'ee882879-721c-4913-9775-3dfcce97072a')]);
+			->with('user123')
+			->willReturn([$device, $disabledDevice]);
 
-		$options = $this->manager->startAuthenticate($user, 'my.next.cloud');
+		$options = $this->manager->startAuthenticate($user, self::RP_ID . ':8443');
 
-		self::assertSame('my.next.cloud', $options->rpId);
-		self::assertSame('preferred', $options->userVerification);
-		self::assertCount(1, $options->allowCredentials);
-		self::assertFalse($options->extensions->has('appid'));
-		self::assertFalse($options->extensions->has('loc'));
+		self::assertSame($options, $this->session->get(WebAuthnManager::TWOFACTORAUTH_WEBAUTHN_REQUEST));
+		self::assertSame(Base64UrlSafe::encodeUnpadded(self::CHALLENGE), $options['challenge']);
+		self::assertSame(self::RP_ID, $options['rpId']);
+		self::assertSame('preferred', $options['userVerification']);
+		self::assertSame([['type' => 'public-key', 'id' => Base64UrlSafe::encodeUnpadded('credential id')]], $options['allowCredentials']);
+		self::assertArrayNotHasKey('extensions', $options);
 	}
 
 	public function testStartAuthenticateAddsAppIdForMigratedU2FCredentials(): void {
-		$user = $this->createMock(IUser::class);
-		$user->method('getUID')->willReturn('user123');
+		$user = $this->createUser();
 		$this->mapper->method('findPublicKeyCredentials')
 			->willReturn([
-				$this->createCredential(1, 1700000000, 'ee882879-721c-4913-9775-3dfcce97072a'),
-				$this->createCredential(2, null, '00000000-0000-0000-0000-000000000000'),
+				$this->createDevice('credential id', 'public key', true),
+				$this->createMigratedU2fDevice('u2f public key', true),
 			]);
 
-		$options = $this->manager->startAuthenticate($user, 'my.next.cloud:8443');
+		$options = $this->manager->startAuthenticate($user, self::RP_ID . ':8443');
 
-		self::assertSame('my.next.cloud', $options->rpId);
-		self::assertCount(2, $options->allowCredentials);
-		self::assertSame('https://my.next.cloud:8443', $options->extensions->get('appid')->value());
+		self::assertSame([
+			['type' => 'public-key', 'id' => Base64UrlSafe::encodeUnpadded('credential id')],
+			['type' => 'public-key', 'id' => Base64UrlSafe::encodeUnpadded('u2f key handle')],
+		], $options['allowCredentials']);
+		self::assertSame(['appid' => 'https://' . self::RP_ID . ':8443'], $options['extensions']);
 	}
 
 	public function testStartAuthenticateIgnoresInactiveMigratedU2FCredentials(): void {
-		$user = $this->createMock(IUser::class);
-		$user->method('getUID')->willReturn('user123');
-		$migrated = $this->createCredential(2, null, '00000000-0000-0000-0000-000000000000');
-		$migrated->setActive(false);
+		$user = $this->createUser();
 		$this->mapper->method('findPublicKeyCredentials')
 			->willReturn([
-				$this->createCredential(1, 1700000000, 'ee882879-721c-4913-9775-3dfcce97072a'),
-				$migrated,
+				$this->createDevice('credential id', 'public key', true),
+				$this->createMigratedU2fDevice('u2f public key', false),
 			]);
 
-		$options = $this->manager->startAuthenticate($user, 'my.next.cloud');
+		$options = $this->manager->startAuthenticate($user, self::RP_ID);
 
-		self::assertCount(1, $options->allowCredentials);
-		self::assertFalse($options->extensions->has('appid'));
+		self::assertArrayNotHasKey('extensions', $options);
+	}
+
+	public function testFinishRegisterStoresDevice(): void {
+		$user = $this->createUser();
+		$this->time->method('getTime')->willReturn(1700000000);
+		[, $coseKey] = self::createAuthenticatorKey();
+		$inserted = null;
+		$this->mapper->expects(self::once())
+			->method('insert')
+			->willReturnCallback(function (PublicKeyCredentialEntity $entity) use (&$inserted): PublicKeyCredentialEntity {
+				$entity->setId(42);
+				return $inserted = $entity;
+			});
+		$this->eventDispatcher->expects(self::once())
+			->method('dispatch')
+			->with(StateChanged::class, self::equalTo(new StateChanged($user, true)));
+		$this->manager->startRegistration($user, self::RP_ID);
+
+		$device = $this->manager->finishRegister($user, 'my key', self::createRegistrationResponse(self::CHALLENGE, 'credential id', $coseKey));
+
+		self::assertSame([
+			'entityId' => 42,
+			'id' => base64_encode('credential id'),
+			'name' => 'my key',
+			'createdAt' => 1700000000,
+			'active' => true,
+		], $device->jsonSerialize());
+		self::assertSame('user123', $inserted->getUserHandle());
+		self::assertSame(base64_encode($coseKey), $inserted->getCredentialPublicKey());
+		self::assertSame(0, $inserted->getCounter());
+	}
+
+	public function testFinishRegisterRejectsOtherChallenge(): void {
+		$user = $this->createUser();
+		[, $coseKey] = self::createAuthenticatorKey();
+		$this->mapper->expects(self::never())
+			->method('insert');
+		$this->manager->startRegistration($user, self::RP_ID);
+
+		$this->expectException(AuthenticatorResponseVerificationException::class);
+		$this->manager->finishRegister($user, 'my key', self::createRegistrationResponse('other challenge', 'credential id', $coseKey));
+	}
+
+	public function testFinishAuthenticateUpdatesCounterOnly(): void {
+		$user = $this->createUser();
+		[$key, $coseKey] = self::createAuthenticatorKey();
+		$device = $this->createDevice('credential id', $coseKey, true);
+		$this->mapper->method('findPublicKeyCredentials')->willReturn([$device]);
+		$this->mapper->method('findPublicKeyCredential')
+			->with(base64_encode('credential id'), 'user123')
+			->willReturn($device);
+		$this->mapper->expects(self::once())
+			->method('update')
+			->with(self::callback(fn (PublicKeyCredentialEntity $entity): bool => $entity === $device
+				&& $entity->getCounter() === 10
+				&& array_keys($entity->getUpdatedFields()) === ['counter']));
+		$this->manager->startAuthenticate($user, self::RP_ID);
+
+		$result = $this->manager->finishAuthenticate($user, self::createAuthenticationResponse($key, self::CHALLENGE, 'credential id', 10));
+
+		self::assertTrue($result);
+	}
+
+	public function testFinishAuthenticateAcceptsMigratedU2fDevice(): void {
+		$user = $this->createUser();
+		[$key, , $u2fKey] = self::createAuthenticatorKey();
+		$device = $this->createMigratedU2fDevice($u2fKey, true);
+		$this->mapper->method('findPublicKeyCredentials')->willReturn([$device]);
+		$this->mapper->method('findPublicKeyCredential')
+			->with(base64_encode('u2f key handle'), 'user123')
+			->willReturn($device);
+		$this->mapper->expects(self::once())
+			->method('update')
+			->with(self::callback(fn (PublicKeyCredentialEntity $entity): bool => $entity->getCounter() === 4));
+		$this->manager->startAuthenticate($user, self::RP_ID);
+
+		$result = $this->manager->finishAuthenticate($user, self::createAuthenticationResponse($key, self::CHALLENGE, 'u2f key handle', 4, 'https://' . self::RP_ID));
+
+		self::assertTrue($result);
+	}
+
+	public function testFinishAuthenticateRejectsDeviceDisabledAfterStart(): void {
+		$user = $this->createUser();
+		[$key, $coseKey] = self::createAuthenticatorKey();
+		// The library checks allowCredentials only when the list isn't empty
+		$device = $this->createDevice('credential id', $coseKey, true);
+		$secondDevice = $this->createDevice('second credential id', $coseKey, true);
+		$this->mapper->method('findPublicKeyCredentials')->willReturn([$device, $secondDevice]);
+		$this->mapper->method('findPublicKeyCredential')
+			->willReturn($secondDevice);
+		$this->mapper->expects(self::never())
+			->method('update');
+		$this->manager->startAuthenticate($user, self::RP_ID);
+		$secondDevice->setActive(false);
+
+		$result = $this->manager->finishAuthenticate($user, self::createAuthenticationResponse($key, self::CHALLENGE, 'second credential id', 1));
+
+		self::assertFalse($result);
+	}
+
+	public static function invalidAssertions(): array {
+		[$key, $coseKey] = self::createAuthenticatorKey();
+		[$otherKey] = self::createAuthenticatorKey();
+		return [
+			'other challenge' => [$coseKey, $key, 'other challenge'],
+			'signature of other key' => [$coseKey, $otherKey, self::CHALLENGE],
+		];
+	}
+
+	/**
+	 * @dataProvider invalidAssertions
+	 */
+	public function testFinishAuthenticateRejectsInvalidAssertion(string $coseKey, OpenSSLAsymmetricKey $signingKey, string $challenge): void {
+		$user = $this->createUser();
+		$device = $this->createDevice('credential id', $coseKey, true);
+		$this->mapper->method('findPublicKeyCredentials')->willReturn([$device]);
+		$this->mapper->method('findPublicKeyCredential')
+			->willReturn($device);
+		$this->mapper->expects(self::never())
+			->method('update');
+		$this->manager->startAuthenticate($user, self::RP_ID);
+
+		$result = $this->manager->finishAuthenticate($user, self::createAuthenticationResponse($signingKey, $challenge, 'credential id', 1));
+
+		self::assertFalse($result);
+	}
+
+	private function createUser(): IUser&MockObject {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('user123');
+		$user->method('getDisplayName')->willReturn('User 123');
+		return $user;
+	}
+
+	private function createDevice(string $credentialId, string $coseKey, bool $active): PublicKeyCredentialEntity {
+		$credentialRecord = CredentialRecord::create(
+			$credentialId,
+			'public-key',
+			[],
+			'none',
+			EmptyTrustPath::create(),
+			new NilUuid(),
+			$coseKey,
+			'user123',
+			0,
+		);
+		$device = PublicKeyCredentialEntity::fromPublicKeyCrendentialSource('key', $credentialRecord, 1700000000);
+		$device->setActive($active);
+		$device->resetUpdatedFields();
+		return $device;
+	}
+
+	/**
+	 * Builds the device the way MigrateU2F stores a twofactor_u2f registration
+	 */
+	private function createMigratedU2fDevice(string $u2fKey, bool $active): PublicKeyCredentialEntity {
+		$registration = new Registration();
+		$registration->setUserId('user123');
+		$registration->setKeyHandle(Base64UrlSafe::encodeUnpadded('u2f key handle'));
+		$registration->setPublicKey(base64_encode($u2fKey));
+		$registration->setCounter(3);
+		$device = PublicKeyCredentialEntity::fromPublicKeyCrendentialSource('u2f key', (new U2FMigrator())->migrateU2FRegistration($registration), null);
+		$device->setActive($active);
+		$device->resetUpdatedFields();
+		return $device;
+	}
+
+	/**
+	 * @return array{OpenSSLAsymmetricKey, string, string} the private key of a P-256 key pair, and its public key COSE encoded and in the raw U2F format
+	 */
+	private static function createAuthenticatorKey(): array {
+		$key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+		$ec = openssl_pkey_get_details($key)['ec'];
+		$x = str_pad($ec['x'], 32, "\0", STR_PAD_LEFT);
+		$y = str_pad($ec['y'], 32, "\0", STR_PAD_LEFT);
+		$coseKey = MapObject::create()
+			->add(UnsignedIntegerObject::create(Key::TYPE), UnsignedIntegerObject::create(Key::TYPE_EC2))
+			->add(UnsignedIntegerObject::create(Key::ALG), NegativeIntegerObject::create(Algorithms::COSE_ALGORITHM_ES256))
+			->add(NegativeIntegerObject::create(Ec2Key::DATA_CURVE), UnsignedIntegerObject::create(Ec2Key::CURVE_P256))
+			->add(NegativeIntegerObject::create(Ec2Key::DATA_X), ByteStringObject::create($x))
+			->add(NegativeIntegerObject::create(Ec2Key::DATA_Y), ByteStringObject::create($y));
+		return [$key, (string)$coseKey, "\x04" . $x . $y];
+	}
+
+	private static function createRegistrationResponse(string $challenge, string $credentialId, string $coseKey): string {
+		$authenticatorData = hash('sha256', self::RP_ID, true)
+			. chr(AuthenticatorData::FLAG_UP | AuthenticatorData::FLAG_AT)
+			. pack('N', 0) // signature counter
+			. (new NilUuid())->toBinary() // AAGUID
+			. pack('n', strlen($credentialId)) . $credentialId
+			. $coseKey;
+		$attestationObject = MapObject::create()
+			->add(TextStringObject::create('fmt'), TextStringObject::create('none'))
+			->add(TextStringObject::create('attStmt'), MapObject::create())
+			->add(TextStringObject::create('authData'), ByteStringObject::create($authenticatorData));
+		$clientData = json_encode(['type' => 'webauthn.create', 'challenge' => Base64UrlSafe::encodeUnpadded($challenge), 'origin' => 'https://' . self::RP_ID]);
+
+		return json_encode([
+			'id' => Base64UrlSafe::encodeUnpadded($credentialId),
+			'rawId' => Base64UrlSafe::encodeUnpadded($credentialId),
+			'type' => 'public-key',
+			'response' => [
+				'clientDataJSON' => Base64UrlSafe::encodeUnpadded($clientData),
+				'attestationObject' => Base64UrlSafe::encodeUnpadded((string)$attestationObject),
+				'transports' => [],
+			],
+			'clientExtensionResults' => new \stdClass(),
+		]);
+	}
+
+	/**
+	 * @param ?string $appId the U2F AppID whose hash the authenticator sends instead of the relying party ID hash. For a U2F key
+	 *                       the library compares that hash with the hash of the origin, so a migrated device's AppID has to be the origin.
+	 */
+	private static function createAuthenticationResponse(OpenSSLAsymmetricKey $key, string $challenge, string $credentialId, int $counter, ?string $appId = null): string {
+		$authenticatorData = hash('sha256', $appId ?? self::RP_ID, true)
+			. chr(AuthenticatorData::FLAG_UP)
+			. pack('N', $counter); // signature counter
+		$clientData = json_encode(['type' => 'webauthn.get', 'challenge' => Base64UrlSafe::encodeUnpadded($challenge), 'origin' => 'https://' . self::RP_ID]);
+		openssl_sign($authenticatorData . hash('sha256', $clientData, true), $signature, $key, OPENSSL_ALGO_SHA256);
+
+		return json_encode([
+			'id' => Base64UrlSafe::encodeUnpadded($credentialId),
+			'rawId' => Base64UrlSafe::encodeUnpadded($credentialId),
+			'type' => 'public-key',
+			'response' => [
+				'clientDataJSON' => Base64UrlSafe::encodeUnpadded($clientData),
+				'authenticatorData' => Base64UrlSafe::encodeUnpadded($authenticatorData),
+				'signature' => Base64UrlSafe::encodeUnpadded($signature),
+				'userHandle' => Base64UrlSafe::encodeUnpadded('user123'),
+			],
+			'clientExtensionResults' => new \stdClass(),
+		]);
 	}
 }

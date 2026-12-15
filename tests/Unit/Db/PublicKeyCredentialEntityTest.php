@@ -11,7 +11,7 @@ namespace OCA\TwoFactorWebauthn\Tests\Unit\Db;
 
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\NilUuid;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialSource;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\CredentialRecord;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\CertificateTrustPath;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\EmptyTrustPath;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\TrustPath;
@@ -32,6 +32,7 @@ class PublicKeyCredentialEntityTest extends TestCase {
 				CertificateTrustPath::create(['certificate 1', 'certificate 2']),
 				'{"type":"Webauthn\\\\TrustPath\\\\CertificateTrustPath","x5c":["certificate 1","certificate 2"]}',
 			],
+			'not decodable' => [EmptyTrustPath::create(), ''],
 		];
 	}
 
@@ -58,8 +59,8 @@ class PublicKeyCredentialEntityTest extends TestCase {
 		self::assertEquals($trustPath, $source->trustPath);
 	}
 
-	private function createSource(TrustPath $trustPath): PublicKeyCredentialSource {
-		return PublicKeyCredentialSource::create(
+	private function createSource(TrustPath $trustPath): CredentialRecord {
+		return CredentialRecord::create(
 			'credential id',
 			'public-key',
 			['usb'],

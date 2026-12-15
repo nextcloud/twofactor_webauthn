@@ -10,8 +10,9 @@ declare(strict_types=1);
 namespace OCA\TwoFactorWebauthn\Db;
 
 use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\Uuid;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialSource;
-use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\TrustPathLoader;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\CredentialRecord;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\Denormalizer\TrustPathDenormalizer;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\TrustPath;
 use OCP\AppFramework\Db\Entity;
 
 /**
@@ -106,37 +107,33 @@ class PublicKeyCredentialEntity extends Entity {
 	}
 
 	public static function fromPublicKeyCrendentialSource(string $name,
-		PublicKeyCredentialSource $publicKeyCredentialSource,
+		CredentialRecord $publicKeyCredentialSource,
 		?int $ctime): PublicKeyCredentialEntity {
 		$publicKeyCredentialEntity = new self();
 
 		$publicKeyCredentialEntity->setName($name);
-		$publicKeyCredentialEntity->setPublicKeyCredentialId(base64_encode($publicKeyCredentialSource->getPublicKeyCredentialId()));
-		$publicKeyCredentialEntity->setType($publicKeyCredentialSource->getType());
-		$publicKeyCredentialEntity->setTransports(json_encode($publicKeyCredentialSource->getTransports()));
-		$publicKeyCredentialEntity->setAttestationType($publicKeyCredentialSource->getAttestationType());
-		// Stored without the class name: the name depends on the namespace the
-		// library is bundled under, and the library reads trust paths without it.
-		$trustPath = $publicKeyCredentialSource->getTrustPath()->jsonSerialize();
-		unset($trustPath['type']);
-		$publicKeyCredentialEntity->setTrustPath(json_encode($trustPath));
-		$publicKeyCredentialEntity->setAaguid($publicKeyCredentialSource->getAaguid()->toRfc4122());
-		$publicKeyCredentialEntity->setCredentialPublicKey(base64_encode($publicKeyCredentialSource->getCredentialPublicKey()));
-		$publicKeyCredentialEntity->setUserHandle($publicKeyCredentialSource->getUserHandle());
-		$publicKeyCredentialEntity->setCounter($publicKeyCredentialSource->getCounter());
+		$publicKeyCredentialEntity->setPublicKeyCredentialId(base64_encode($publicKeyCredentialSource->publicKeyCredentialId));
+		$publicKeyCredentialEntity->setType($publicKeyCredentialSource->type);
+		$publicKeyCredentialEntity->setTransports(json_encode($publicKeyCredentialSource->transports));
+		$publicKeyCredentialEntity->setAttestationType($publicKeyCredentialSource->attestationType);
+		$publicKeyCredentialEntity->setTrustPath(json_encode((new TrustPathDenormalizer())->normalize($publicKeyCredentialSource->trustPath)));
+		$publicKeyCredentialEntity->setAaguid($publicKeyCredentialSource->aaguid->toRfc4122());
+		$publicKeyCredentialEntity->setCredentialPublicKey(base64_encode($publicKeyCredentialSource->credentialPublicKey));
+		$publicKeyCredentialEntity->setUserHandle($publicKeyCredentialSource->userHandle);
+		$publicKeyCredentialEntity->setCounter($publicKeyCredentialSource->counter);
 		$publicKeyCredentialEntity->setCreatedAt($ctime);
 		$publicKeyCredentialEntity->setActive(true);
 
 		return $publicKeyCredentialEntity;
 	}
 
-	public function toPublicKeyCredentialSource(): PublicKeyCredentialSource {
-		return new PublicKeyCredentialSource(
+	public function toPublicKeyCredentialSource(): CredentialRecord {
+		return new CredentialRecord(
 			base64_decode($this->publicKeyCredentialId),
 			$this->type,
 			json_decode($this->transports),
 			$this->attestationType,
-			TrustPathLoader::loadTrustPath((array)json_decode($this->trustPath)),
+			(new TrustPathDenormalizer())->denormalize((array)json_decode($this->trustPath), TrustPath::class),
 			Uuid::fromString($this->aaguid),
 			base64_decode($this->credentialPublicKey),
 			$this->userHandle,
