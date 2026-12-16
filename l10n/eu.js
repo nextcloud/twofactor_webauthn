@@ -10,6 +10,7 @@ OC.L10N.register(
     "WebAuthn two-factor provider" : "WebAuthn bi faktoreko hornitzailea",
     "A two-factor provider for WebAuthn devices" : "WebAuthn gailuetarako bi faktoreko hornitzailea",
     "Add security key" : "Gehitu segurtasun gakoa",
+    "Confirm with your passkey or security key" : "Berretsi zure sarbide-gakoarekin edo segurtasun-gakoarekin",
     "Name your security key" : "Eman izena zure segurtasun gakoari",
     "Add" : "Gehitu",
     "Authentication cancelled" : "Autentifikazio ezeztatuta",
@@ -24,7 +25,9 @@ OC.L10N.register(
     "Unnamed device" : "Izenik gabeko gailua",
     "Cancel" : "Utzi",
     "Delete" : "Delete",
+    "Add passkey or security key" : "Gehitu sarbide-gakoa edo segurtasun-gakoa",
     "Device name" : "Gailuaren izena",
+    "Delete {name}?" : "Ezabatu {name}?",
     "All security keys are deactivated." : "Segurtasun gako guztiak desgaituta daude.",
     "Server error while trying to complete security key registration" : "Zerbitzariaren akatsa segurtasun gakoaren erregistroa osatzen saiatzean"
 },
