@@ -32,6 +32,17 @@ php occ twofactorauth:cleanup u2f
 
 Once you enable WebAuthn with Two Factor WebAuthn, your applications (for example your GNOME app) will need to login using device passwords. Find out more about this in the [user documentation](https://docs.nextcloud.com/server/stable/user_manual/en/user_2fa.html#using-client-applications-with-two-factor-authentication).
 
+## Audit log
+
+With the `admin_audit` app enabled, these actions are written to the audit log:
+
+| Operation | Logged when |
+|-----------|-------------|
+| `twofactor_webauthn.device.registered` | A user registered a new security key |
+| `twofactor_webauthn.device.removed` | A user removed a security key |
+| `twofactor_webauthn.device.state_changed` | A user activated or deactivated a security key |
+| `twofactor_webauthn.provider.disabled` | An admin disabled WebAuthn for a user, deactivating all their security keys |
+
 ## Development Setup
 
 This app uses [composer](https://getcomposer.org/) and [npm](https://www.npmjs.com/) to manage dependencies. Use
