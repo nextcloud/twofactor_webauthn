@@ -1,6 +1,6 @@
 { "translations": {
-    "You added an WebAuthn hardware token" : "Je hebt een WebAuthn-hardwaretoken toegevoegd",
-    "You removed an WebAuthn hardware token" : "Je hebt een WebAuthn-hardwaretoken verwijderd",
+    "You added an WebAuthn hardware token" : "Je voegde een WebAuthn-hardwaretoken toe",
+    "You removed an WebAuthn hardware token" : "Je verwijderde een WebAuthn-hardwaretoken",
     "WebAuthn disabled by the administration" : "WebAuthn uitgeschakeld door de beheerder",
     "Security key" : "Beveiligingssleutel",
     "Use WebAuthn for second factor authentication" : "WebAuthn gebruiken voor tweestapsverificatie",
