@@ -145,7 +145,7 @@ class WebAuthnManagerTest extends TestCase {
 		$credential->setType('public-key');
 		$credential->setTransports(json_encode(['usb', 'nfc']));
 		$credential->setAttestationType('none');
-		$credential->setTrustPath(json_encode(['type' => 'Webauthn\\TrustPath\\EmptyTrustPath']));
+		$credential->setTrustPath('[]');
 		$credential->setAaguid($aaguid);
 		$credential->setCredentialPublicKey(base64_encode('public-key'));
 		$credential->setUserHandle('user123');
