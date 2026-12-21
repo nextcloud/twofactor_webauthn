@@ -31,6 +31,7 @@ OC.L10N.register(
     "Add passkey or security key" : "إضافة مفتاح مرور أو مفتاح أمان",
     "Device name" : "اسم الجهاز",
     "Delete {name}?" : "حذف {name}؟",
+    "You will no longer be able to use it as a second factor." : "لن تتمكن بعد الآن من استخدامه كعامل ثانٍ.",
     "All security keys are deactivated." : "تم تعطيل كل مفاتيح الأمان",
     "Server error while trying to complete security key registration" : "حدث خطأ في الخادم أثناء محاولة إكمال تسجيل مفتاح  الأمان"
 },
