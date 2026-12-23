@@ -40,8 +40,7 @@ Layered: Controllers → Services → DB Mappers.
 
 - **`Controller/`** — Thin HTTP handlers for device registration/removal/activation endpoints.
 - **`Service/`** — Core WebAuthn logic (`WebAuthnManager`): orchestrates registration and authentication using `web-auth/webauthn-lib`.
-- **`Db/`** — Nextcloud `QBMapper`-based mappers and entity models (`PublicKeyCredentialEntity`, `PublicKeyCredentialEntityMapper`).
-- **`Repository/`** — `WebauthnPublicKeyCredentialSourceRepository` adapts the Nextcloud DB layer to the interface expected by `web-auth/webauthn-lib`.
+- **`Db/`** — Nextcloud `QBMapper`-based mappers and entity models (`PublicKeyCredentialEntity`, `PublicKeyCredentialEntityMapper`). `PublicKeyCredentialEntity` converts between a stored device and the library's `CredentialRecord`.
 - **`Provider/`** — `WebAuthnProvider` implements the Nextcloud two-factor provider interfaces (`IProvider`, `IProvidesPersonalSettings`, `IDeactivatableByAdmin`, etc.).
 - **`Listener/`** — Event listeners for activity logging and two-factor registry updates.
 - **`Command/`** — OCC CLI commands: `MigrateU2F` and `CleanUp`.
@@ -59,7 +58,7 @@ Three independent webpack bundles, each mounted into a Nextcloud template.
 - **Registration**: `appinfo/info.xml` declares the app metadata. `AppInfo/Application.php` registers event listeners and services via the Nextcloud bootstrap API (`IBootstrap`).
 - **InitialState**: PHP controllers push data to the frontend via `IInitialStateService`; Vue components read it with `loadState()`.
 - **Events**: State changes dispatch events from `lib/Event/`; listeners in `lib/Listener/` react to them for activity logging and registry updates.
-- **Bundled library**: `composer install` runs Strauss, which copies `web-auth/webauthn-lib` and its dependencies to `lib/Vendor` (git-ignored). Import them from `OCA\TwoFactorWebauthn\Vendor\`: the original names load the server's copy. Only the app's own `Psr\` imports stay unprefixed. Also list new runtime dependencies in `extra.strauss.packages`. Keep `functions_prefix` off, or symfony/uid breaks on servers with the uuid extension.
+- **Bundled library**: `composer install` runs Strauss, which copies `web-auth/webauthn-lib` and its dependencies to `lib/Vendor` (git-ignored). Import them from `OCA\TwoFactorWebauthn\Vendor\`: the original names load the server's copy. Only the app's own `Psr\` imports stay unprefixed. Also list new runtime dependencies in `extra.strauss.packages`. Keep `functions_prefix` off, or symfony/uid breaks on servers with the uuid extension. Keep `config.prepend-autoloader` off, so the server's copies of global polyfill classes load first.
 - **REUSE & SPDX**: Every file requires an SPDX license header. **New files must use `AGPL-3.0-or-later`, never `AGPL-3.0-only`**. Header format:
   ```php
   /**

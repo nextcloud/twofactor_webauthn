@@ -233,7 +233,8 @@ jobs:
         working-directory: nextcloud
         run: |
           openssl req -new -x509 -days 365 -nodes -subj "/C=US/ST=Denial/L=Springfield/O=Dis/CN=localhost" -out stunnel.pem -keyout stunnel.pem
-          php -S 127.0.0.1:8080 &
+          # With opcache.jit=1235 from setup-php, PHP 8.2 and 8.3 sometimes decode valid WebAuthn data wrong
+          php -d opcache.jit=disable -S 127.0.0.1:8080 &
           sudo stunnel3 -p stunnel.pem -d 443 -r 8080
       - name: Test https access
         run: curl --insecure -Li https://localhost
