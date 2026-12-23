@@ -45,6 +45,7 @@ use Psr\Log\LoggerInterface;
 class WebAuthnManagerTest extends TestCase {
 	private const RP_ID = 'my.next.cloud';
 	private const CHALLENGE = 'challenge';
+	private const U2F_PUBLIC_KEY = "\x04u2f public key";
 
 	/** @var ISession|MockObject */
 	private $session;
@@ -168,9 +169,20 @@ class WebAuthnManagerTest extends TestCase {
 		self::assertSame(['userVerification' => 'discouraged'], $options['authenticatorSelection']);
 	}
 
-	public function testStartAuthenticate(): void {
+	public static function creationTimes(): array {
+		return [
+			'without creation time' => [null],
+			'with creation time' => [1700000000],
+		];
+	}
+
+	/**
+	 * @dataProvider creationTimes
+	 */
+	public function testStartAuthenticate(?int $createdAt): void {
 		$user = $this->createUser();
 		$device = $this->createDevice('credential id', 'public key', true);
+		$device->setCreatedAt($createdAt);
 		$disabledDevice = $this->createDevice('disabled credential id', 'public key', false);
 		$this->mapper->method('findPublicKeyCredentials')
 			->with('user123')
@@ -186,12 +198,17 @@ class WebAuthnManagerTest extends TestCase {
 		self::assertArrayNotHasKey('extensions', $options);
 	}
 
-	public function testStartAuthenticateAddsAppIdForMigratedU2FCredentials(): void {
+	/**
+	 * @dataProvider creationTimes
+	 */
+	public function testStartAuthenticateAddsAppIdForMigratedU2FCredentials(?int $createdAt): void {
 		$user = $this->createUser();
+		$migratedDevice = $this->createMigratedU2fDevice(self::U2F_PUBLIC_KEY, true);
+		$migratedDevice->setCreatedAt($createdAt);
 		$this->mapper->method('findPublicKeyCredentials')
 			->willReturn([
 				$this->createDevice('credential id', 'public key', true),
-				$this->createMigratedU2fDevice('u2f public key', true),
+				$migratedDevice,
 			]);
 
 		$options = $this->manager->startAuthenticate($user, self::RP_ID . ':8443');
@@ -208,7 +225,7 @@ class WebAuthnManagerTest extends TestCase {
 		$this->mapper->method('findPublicKeyCredentials')
 			->willReturn([
 				$this->createDevice('credential id', 'public key', true),
-				$this->createMigratedU2fDevice('u2f public key', false),
+				$this->createMigratedU2fDevice(self::U2F_PUBLIC_KEY, false),
 			]);
 
 		$options = $this->manager->startAuthenticate($user, self::RP_ID);
