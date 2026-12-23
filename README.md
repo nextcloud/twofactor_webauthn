@@ -10,6 +10,8 @@
 
 In order to use this app for authentication, you have to use a browser that supports the WebAuthn standard.
 
+Security keys that only support EdDSA also need PHP's sodium extension on the server. Without it, they can't be registered or used to sign in.
+
 ## Migration from Two-Factor U2F
 
 It is possible to migrate U2F device registrations to WebAuthn devices registrations. For the migratation, you need command line access to run [occ](https://docs.nextcloud.com/server/stable/admin_manual/configuration_server/occ_command.html).

@@ -16,8 +16,8 @@ use OCA\TwoFactorWebauthn\Event\StateChanged;
 use OCA\TwoFactorWebauthn\Model\Device;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Manager;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Signature\ECDSA;
+use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Signature\EdDSA;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Signature\RSA;
-use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithms;
 use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Serializer\SerializerInterface;
 use OCA\TwoFactorWebauthn\Vendor\Webauthn\AttestationStatement\AndroidKeyAttestationStatementSupport;
@@ -107,10 +107,10 @@ class WebAuthnManager {
 
 		$timeout = 60000;
 
-		$publicKeyCredentialParametersList = [
-			new PublicKeyCredentialParameters('public-key', Algorithms::COSE_ALGORITHM_ES256),
-			new PublicKeyCredentialParameters('public-key', Algorithms::COSE_ALGORITHM_RS256),
-		];
+		$publicKeyCredentialParametersList = array_map(
+			PublicKeyCredentialParameters::createPk(...),
+			iterator_to_array($this->buildAlgorithmManager()->list()),
+		);
 
 		$excludedPublicKeyDescriptors = [
 		];
@@ -136,11 +136,15 @@ class WebAuthnManager {
 	}
 
 	/**
-	 * Supports the algorithms that startRegistration() offers
+	 * The algorithms offered for new devices, in order of preference, and accepted at sign-in
 	 */
 	private function buildAlgorithmManager(): Manager {
 		$coseAlgorithmManager = new Manager();
 		$coseAlgorithmManager->add(new ECDSA\ES256());
+		// Needs the sodium extension, which is optional for Nextcloud
+		if (EdDSA\EdDSA::isSupported()) {
+			$coseAlgorithmManager->add(new EdDSA\EdDSA());
+		}
 		$coseAlgorithmManager->add(new RSA\RS256());
 
 		return $coseAlgorithmManager;

@@ -23,6 +23,7 @@ use OCA\TwoFactorWebauthn\Vendor\CBOR\UnsignedIntegerObject;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithms;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Key\Ec2Key;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Key\Key;
+use OCA\TwoFactorWebauthn\Vendor\Cose\Key\OkpKey;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Key\RsaKey;
 use OCA\TwoFactorWebauthn\Vendor\ParagonIE\ConstantTime\Base64UrlSafe;
 use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\NilUuid;
@@ -161,6 +162,7 @@ class WebAuthnManagerTest extends TestCase {
 		self::assertSame(['id' => Base64UrlSafe::encodeUnpadded('user123'), 'name' => 'user123', 'displayName' => 'User 123'], $options['user']);
 		self::assertSame([
 			['type' => 'public-key', 'alg' => Algorithms::COSE_ALGORITHM_ES256],
+			['type' => 'public-key', 'alg' => Algorithms::COSE_ALGORITHM_EDDSA],
 			['type' => 'public-key', 'alg' => Algorithms::COSE_ALGORITHM_RS256],
 		], $options['pubKeyCredParams']);
 		self::assertSame(['userVerification' => 'discouraged'], $options['authenticatorSelection']);
@@ -214,10 +216,23 @@ class WebAuthnManagerTest extends TestCase {
 		self::assertArrayNotHasKey('extensions', $options);
 	}
 
-	public function testFinishRegisterStoresDevice(): void {
+	public static function supportedKeys(): array {
+		[$ecKey, $ecCoseKey] = self::createAuthenticatorKey();
+		[$edKey, $edCoseKey] = self::createEd25519AuthenticatorKey();
+		[$rsaKey, $rsaCoseKey] = self::createRsaAuthenticatorKey();
+		return [
+			'ES256' => [$ecCoseKey, $ecKey],
+			'EdDSA' => [$edCoseKey, $edKey],
+			'RS256' => [$rsaCoseKey, $rsaKey],
+		];
+	}
+
+	/**
+	 * @dataProvider supportedKeys
+	 */
+	public function testFinishRegisterStoresDevice(string $coseKey): void {
 		$user = $this->createUser();
 		$this->time->method('getTime')->willReturn(1700000000);
-		[, $coseKey] = self::createAuthenticatorKey();
 		$inserted = null;
 		$this->mapper->expects(self::once())
 			->method('insert')
@@ -271,19 +286,10 @@ class WebAuthnManagerTest extends TestCase {
 		$this->manager->finishRegister($user, 'my key', self::createRegistrationResponse('other challenge', 'credential id', $coseKey));
 	}
 
-	public static function supportedKeys(): array {
-		[$ecKey, $ecCoseKey] = self::createAuthenticatorKey();
-		[$rsaKey, $rsaCoseKey] = self::createRsaAuthenticatorKey();
-		return [
-			'ES256' => [$ecCoseKey, $ecKey],
-			'RS256' => [$rsaCoseKey, $rsaKey],
-		];
-	}
-
 	/**
 	 * @dataProvider supportedKeys
 	 */
-	public function testFinishAuthenticateUpdatesCounterOnly(string $coseKey, OpenSSLAsymmetricKey $signingKey): void {
+	public function testFinishAuthenticateUpdatesCounterOnly(string $coseKey, OpenSSLAsymmetricKey|string $signingKey): void {
 		$user = $this->createUser();
 		$device = $this->createDevice('credential id', $coseKey, true);
 		$this->mapper->method('findPublicKeyCredentials')->willReturn([$device]);
@@ -424,6 +430,19 @@ class WebAuthnManagerTest extends TestCase {
 	}
 
 	/**
+	 * @return array{string, string} the sodium secret key and its COSE encoded public key
+	 */
+	private static function createEd25519AuthenticatorKey(): array {
+		$keyPair = sodium_crypto_sign_keypair();
+		$coseKey = MapObject::create()
+			->add(UnsignedIntegerObject::create(Key::TYPE), UnsignedIntegerObject::create(Key::TYPE_OKP))
+			->add(UnsignedIntegerObject::create(Key::ALG), NegativeIntegerObject::create(Algorithms::COSE_ALGORITHM_EDDSA))
+			->add(NegativeIntegerObject::create(OkpKey::DATA_CURVE), UnsignedIntegerObject::create(OkpKey::CURVE_ED25519))
+			->add(NegativeIntegerObject::create(OkpKey::DATA_X), ByteStringObject::create(sodium_crypto_sign_publickey($keyPair)));
+		return [sodium_crypto_sign_secretkey($keyPair), (string)$coseKey];
+	}
+
+	/**
 	 * @return array{OpenSSLAsymmetricKey, string} the private key and its COSE encoded public key
 	 */
 	private static function createRsaAuthenticatorKey(): array {
@@ -474,15 +493,21 @@ class WebAuthnManagerTest extends TestCase {
 	}
 
 	/**
+	 * @param OpenSSLAsymmetricKey|string $key an OpenSSL private key, or a sodium secret key to sign with EdDSA
 	 * @param ?string $appId the U2F AppID whose hash the authenticator sends instead of the relying party ID hash. For a U2F key
 	 *                       the library compares that hash with the hash of the origin, so a migrated device's AppID has to be the origin.
 	 */
-	private static function createAuthenticationResponse(OpenSSLAsymmetricKey $key, string $challenge, string $credentialId, int $counter, ?string $appId = null): string {
+	private static function createAuthenticationResponse(OpenSSLAsymmetricKey|string $key, string $challenge, string $credentialId, int $counter, ?string $appId = null): string {
 		$authenticatorData = hash('sha256', $appId ?? self::RP_ID, true)
 			. chr(AuthenticatorData::FLAG_UP)
 			. pack('N', $counter); // signature counter
 		$clientData = json_encode(['type' => 'webauthn.get', 'challenge' => Base64UrlSafe::encodeUnpadded($challenge), 'origin' => 'https://' . self::RP_ID]);
-		openssl_sign($authenticatorData . hash('sha256', $clientData, true), $signature, $key, OPENSSL_ALGO_SHA256);
+		$signedData = $authenticatorData . hash('sha256', $clientData, true);
+		if ($key instanceof OpenSSLAsymmetricKey) {
+			openssl_sign($signedData, $signature, $key, OPENSSL_ALGO_SHA256);
+		} else {
+			$signature = sodium_crypto_sign_detached($signedData, $key);
+		}
 
 		return json_encode([
 			'id' => Base64UrlSafe::encodeUnpadded($credentialId),
