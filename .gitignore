@@ -10,6 +10,7 @@
 /nbproject/private/
 /vendor
 /vendor-bin/*/vendor
+/lib/Vendor
 composer.phar
 /.php-cs-fixer.cache
 

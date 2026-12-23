@@ -9,10 +9,10 @@ declare(strict_types=1);
 
 namespace OCA\TwoFactorWebauthn\Db;
 
+use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\Uuid;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\PublicKeyCredentialSource;
+use OCA\TwoFactorWebauthn\Vendor\Webauthn\TrustPath\TrustPathLoader;
 use OCP\AppFramework\Db\Entity;
-use Symfony\Component\Uid\Uuid;
-use Webauthn\PublicKeyCredentialSource;
-use Webauthn\TrustPath\TrustPathLoader;
 
 /**
  * @method string getName()
@@ -115,7 +115,11 @@ class PublicKeyCredentialEntity extends Entity {
 		$publicKeyCredentialEntity->setType($publicKeyCredentialSource->getType());
 		$publicKeyCredentialEntity->setTransports(json_encode($publicKeyCredentialSource->getTransports()));
 		$publicKeyCredentialEntity->setAttestationType($publicKeyCredentialSource->getAttestationType());
-		$publicKeyCredentialEntity->setTrustPath(json_encode($publicKeyCredentialSource->getTrustPath()->jsonSerialize()));
+		// App versions up to 2.7 cannot read an empty trust path that contains the
+		// bundled library's prefixed class name.
+		$trustPath = $publicKeyCredentialSource->getTrustPath()->jsonSerialize();
+		unset($trustPath['type']);
+		$publicKeyCredentialEntity->setTrustPath(json_encode($trustPath));
 		$publicKeyCredentialEntity->setAaguid($publicKeyCredentialSource->getAaguid()->toRfc4122());
 		$publicKeyCredentialEntity->setCredentialPublicKey(base64_encode($publicKeyCredentialSource->getCredentialPublicKey()));
 		$publicKeyCredentialEntity->setUserHandle($publicKeyCredentialSource->getUserHandle());
@@ -127,12 +131,17 @@ class PublicKeyCredentialEntity extends Entity {
 	}
 
 	public function toPublicKeyCredentialSource(): PublicKeyCredentialSource {
+		// Rows written by app versions up to 2.7 contain the library's original class
+		// name, which the bundled library rejects for empty trust paths.
+		$trustPath = (array)json_decode($this->trustPath);
+		unset($trustPath['type']);
+
 		return new PublicKeyCredentialSource(
 			base64_decode($this->publicKeyCredentialId),
 			$this->type,
 			json_decode($this->transports),
 			$this->attestationType,
-			TrustPathLoader::loadTrustPath((array)json_decode($this->trustPath)),
+			TrustPathLoader::loadTrustPath($trustPath),
 			Uuid::fromString($this->aaguid),
 			base64_decode($this->credentialPublicKey),
 			$this->userHandle,

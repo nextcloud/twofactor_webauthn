@@ -11,11 +11,11 @@ namespace OCA\TwoFactorWebauthn\Migration;
 
 use Closure;
 use Exception;
+use OCA\TwoFactorWebauthn\Vendor\Symfony\Component\Uid\Uuid;
 use OCP\DB\ISchemaWrapper;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
-use Symfony\Component\Uid\Uuid;
 use Throwable;
 
 class Version000203Date20200322200200 extends SimpleMigrationStep {
