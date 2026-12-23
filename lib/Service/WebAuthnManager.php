@@ -54,7 +54,7 @@ use Throwable;
 class WebAuthnManager {
 	public const TWOFACTORAUTH_WEBAUTHN_REGISTRATION = 'twofactorauth_webauthn_regs';
 	public const TWOFACTORAUTH_WEBAUTHN_REQUEST = 'twofactorauth_webauthn_request';
-	private const ZERO_AAGUID = '00000000-0000-0000-0000-000000000000';
+	private const U2F_PUBLIC_KEY_PREFIX = "\x04";
 	/**
 	 * @var ISession
 	 */
@@ -284,14 +284,14 @@ class WebAuthnManager {
 
 	/**
 	 * Credentials migrated from twofactor_u2f (see U2FMigrator) are scoped to
-	 * the legacy U2F AppID and carry no creation time and an all-zero AAGUID.
+	 * the legacy U2F AppID. Their public key is stored in the raw U2F format,
+	 * other keys are CBOR maps, which never start with the U2F prefix.
 	 *
 	 * @param list<PublicKeyCredentialEntity> $credentials
 	 */
 	private function hasMigratedU2FCredential(array $credentials): bool {
 		foreach ($credentials as $credential) {
-			if ($credential->getCreatedAt() === null
-				&& $credential->getAaguid() === self::ZERO_AAGUID) {
+			if (str_starts_with(base64_decode($credential->getCredentialPublicKey()), self::U2F_PUBLIC_KEY_PREFIX)) {
 				return true;
 			}
 		}
