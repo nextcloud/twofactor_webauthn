@@ -11,6 +11,7 @@
     "Confirm with your passkey or security key" : "Berretsi zure sarbide-gakoarekin edo segurtasun-gakoarekin",
     "Name your security key" : "Eman izena zure segurtasun gakoari",
     "Add" : "Gehitu",
+    "Adding your security key …" : "Zure segurtasun-gakoa gehitzen …",
     "Authentication cancelled" : "Autentifikazio ezeztatuta",
     "An error occurred: {msg}" : "Errorea gertatu da: {msg}",
     "Retry" : "saiatu berriro",
@@ -18,6 +19,8 @@
     "An error occurred. Please try again." : "Errorea. Saiatu berriro, mesedez.",
     "Your browser does not support WebAuthn." : "Nabigatzaile honek ez du WebAuthn onartzen.",
     "You are accessing this site via an insecure connection. Browsers might therefore refuse the WebAuthn authentication." : "Gune honetara konexio seguru baten bidez sartzen ari zara. Beraz, nabigatzaileek WebAuthn autentifikazioa uko egin dezakete.",
+    "Added {date}" : "Gehitze-data: {date}",
+    "Delete {name}" : "Ezabatu {name}",
     "Set up a security key as a second factor." : "Ezarri segurtasun gakoa bigarren faktore gisa.",
     "Your security key was added successfully. You are now being redirected to the login page." : "Zure segurtasun gakoa behar bezala gehitu da. Orain saioa hasteko orrira birbideratua izango zara.",
     "Unnamed device" : "Izenik gabeko gailua",
@@ -26,6 +29,7 @@
     "Add passkey or security key" : "Gehitu sarbide-gakoa edo segurtasun-gakoa",
     "Device name" : "Gailuaren izena",
     "Delete {name}?" : "Ezabatu {name}?",
+    "You will no longer be able to use it as a second factor." : "Jada ezin izango duzu bigarren faktore gisa erabili.",
     "All security keys are deactivated." : "Segurtasun gako guztiak desgaituta daude.",
     "Server error while trying to complete security key registration" : "Zerbitzariaren akatsa segurtasun gakoaren erregistroa osatzen saiatzean"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"

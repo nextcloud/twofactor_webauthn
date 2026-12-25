@@ -10,6 +10,7 @@ OC.L10N.register(
     "WebAuthn two-factor provider" : "Fornitore a due fattori WebAuthn ",
     "A two-factor provider for WebAuthn devices" : "Un fornitore a due fattori per dispositivi WebAuthn",
     "Add security key" : "Aggiungi chiave di sicurezza",
+    "Confirm with your passkey or security key" : "Conferma con la tua passkey o chiave di sicurezza",
     "Name your security key" : "Nome della tua chiave di sicurezza",
     "Add" : "Aggiungi",
     "Authentication cancelled" : "Autenticazione annullata",
@@ -24,7 +25,9 @@ OC.L10N.register(
     "Unnamed device" : "Dispositivo senza nome",
     "Cancel" : "Annulla",
     "Delete" : "Elimina",
+    "Add passkey or security key" : "Aggiungi passkey o chiave di sicurezza",
     "Device name" : "Nome dispositivo",
+    "Delete {name}?" : "Eliminare {name}?",
     "All security keys are deactivated." : "Tutte le chiavi di sicurezza sono disattivate.",
     "Server error while trying to complete security key registration" : "Errore del server durante il tentativo di completare la registrazione della chiave di sicurezza"
 },
