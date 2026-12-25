@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\TwoFactorWebauthn\Service;
 
 use Exception;
+use OCA\TwoFactorWebauthn\AuditLog\Operation;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntityMapper;
 use OCA\TwoFactorWebauthn\Event\StateChanged;
@@ -239,6 +240,10 @@ class WebAuthnManager {
 		);
 		$entity = $this->mapper->insert($entity);
 		$this->eventDispatcher->dispatch(StateChanged::class, new StateChanged($user, true));
+		$this->eventDispatcher->dispatchTyped(Operation::DeviceRegistered->event('Two-factor WebAuthn device %s was registered for user %s', [
+			'deviceId' => $entity->getId(),
+			'userId' => $user->getUID(),
+		]));
 		return Device::fromPublicKeyCredentialEntity($entity);
 	}
 
@@ -393,6 +398,10 @@ class WebAuthnManager {
 		$this->mapper->delete($credential);
 
 		$this->eventDispatcher->dispatchTyped(new StateChanged($user, false));
+		$this->eventDispatcher->dispatchTyped(Operation::DeviceRemoved->event('Two-factor WebAuthn device %s was removed for user %s', [
+			'deviceId' => $id,
+			'userId' => $user->getUID(),
+		]));
 	}
 
 	public function deactivateAllDevices(IUser $user) {
@@ -402,6 +411,9 @@ class WebAuthnManager {
 		}
 
 		$this->eventDispatcher->dispatchTyped(new StateChanged($user, false, true));
+		$this->eventDispatcher->dispatchTyped(Operation::ProviderDisabled->event('Two-factor WebAuthn was disabled by an admin for user %s', [
+			'userId' => $user->getUID(),
+		]));
 	}
 
 	public function changeActivationState(IUser $user, int $id, bool $active) {
@@ -412,5 +424,10 @@ class WebAuthnManager {
 		$this->mapper->update($credential);
 
 		$this->eventDispatcher->dispatchTyped(new StateChanged($user, $active));
+		$this->eventDispatcher->dispatchTyped(Operation::DeviceStateChanged->event('Two-factor WebAuthn device %s of user %s was set to active: %s', [
+			'deviceId' => $id,
+			'userId' => $user->getUID(),
+			'active' => $active ? 'yes' : 'no',
+		]));
 	}
 }
