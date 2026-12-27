@@ -1,12 +1,13 @@
 # SPDX-FileCopyrightText: 2025 Nextcloud GmbH and Nextcloud contributors
 # SPDX-License-Identifier: MIT
-93826e24ee7f83d32dc39574505abc5a appstore-build-publish.yml
-19ab9c47c8d96de93f37fab242c398cc block-unconventional-commits.yml
-89736ea5a0440c90b73f5c722a456073 lint-eslint.yml
-43fd0c5fb704cabc5f11cdfaf513236d lint-info-xml.yml
-79006ab196f5664fc444e63645cfd8a7 lint-php-cs.yml
-300be6a756abda800e40850918f2d964 lint-php.yml
-9cd1e572898a8118b6df3fc47eeb3b8a npm-audit-fix.yml
-2639f2b96989a4fcbb441ca8f1fecb2f pr-feedback.yml
-6c355cb7b5d4da4d56a58e6d7f82881b psalm-matrix.yml
-2dbec18233063b42f4d8e03bbb43671c reuse.yml
+b94c760c43cf8db9c847a762380de876 appstore-build-publish.yml
+f6872b1c1bc4b11e1c8e3387032e9ea9 block-unconventional-commits.yml
+c19a590abea036b5134419d8a045539a lint-eslint.yml
+6c63eedb9f4175449690e032773cc308 lint-info-xml.yml
+e51c2e19a3f71eb21dbe34048aa33d86 lint-php-cs.yml
+5876e5c57a6f6df7d13e1754960f1dea lint-php.yml
+de2fc85a56fcd839e4889132014516ad npm-audit-fix.yml
+c0309c46b2599b0b071961a28fa3e3e8 pr-feedback.yml
+dde62e8cd5c812f023244b41d2427136 psalm-matrix.yml
+5e9f2d17ce026870ff3644530d2405f6 reuse.yml
+3e3f2e8c60b239e731d4ebe4508aca65 release-relay.yml
