@@ -1,5 +1,6 @@
 { "translations": {
     "Add" : "சேர்க்க",
+    "Retry" : "Retry",
     "Cancel" : "Cancel",
     "Delete" : "Delete"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"

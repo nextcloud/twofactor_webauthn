@@ -1,6 +1,7 @@
 OC.L10N.register(
     "twofactor_webauthn",
     {
+    "Retry" : "Retry",
     "Cancel" : "रद्द करा",
     "Delete" : "Delete"
 },

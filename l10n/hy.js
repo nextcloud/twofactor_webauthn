@@ -2,6 +2,7 @@ OC.L10N.register(
     "twofactor_webauthn",
     {
     "Add" : "Ավելացնել",
+    "Retry" : "Retry",
     "Cancel" : "Cancel",
     "Delete" : "Delete"
 },
