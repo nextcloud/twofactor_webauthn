@@ -12,6 +12,7 @@ namespace OCA\TwoFactorWebauthn\Service;
 use Exception;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntity;
 use OCA\TwoFactorWebauthn\Db\PublicKeyCredentialEntityMapper;
+use OCA\TwoFactorWebauthn\Event\DeviceAction;
 use OCA\TwoFactorWebauthn\Event\StateChanged;
 use OCA\TwoFactorWebauthn\Model\Device;
 use OCA\TwoFactorWebauthn\Vendor\Cose\Algorithm\Manager;
@@ -238,7 +239,7 @@ class WebAuthnManager {
 			$this->time->getTime(),
 		);
 		$entity = $this->mapper->insert($entity);
-		$this->eventDispatcher->dispatch(StateChanged::class, new StateChanged($user, true));
+		$this->eventDispatcher->dispatch(StateChanged::class, new StateChanged($user, true, deviceAction: DeviceAction::Added, deviceId: $entity->getId()));
 		return Device::fromPublicKeyCredentialEntity($entity);
 	}
 
@@ -392,7 +393,7 @@ class WebAuthnManager {
 
 		$this->mapper->delete($credential);
 
-		$this->eventDispatcher->dispatchTyped(new StateChanged($user, false));
+		$this->eventDispatcher->dispatchTyped(new StateChanged($user, false, deviceAction: DeviceAction::Removed, deviceId: $id));
 	}
 
 	public function deactivateAllDevices(IUser $user) {
@@ -411,6 +412,11 @@ class WebAuthnManager {
 
 		$this->mapper->update($credential);
 
-		$this->eventDispatcher->dispatchTyped(new StateChanged($user, $active));
+		$this->eventDispatcher->dispatchTyped(new StateChanged(
+			$user,
+			$active,
+			deviceAction: $active ? DeviceAction::Enabled : DeviceAction::Disabled,
+			deviceId: $id,
+		));
 	}
 }

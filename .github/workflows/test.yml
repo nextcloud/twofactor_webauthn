@@ -176,7 +176,7 @@ jobs:
           CI: true
 
   frontend-e2e-tests:
-    runs-on: ubuntu-latest
+    runs-on: [ubuntu-latest, self-hosted]
     name: Front-end E2E tests
     needs: node-version
     strategy:
