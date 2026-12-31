@@ -21,6 +21,8 @@ OC.L10N.register(
     "You are accessing this site via an insecure connection. Browsers might therefore refuse the WebAuthn authentication." : "Προσπελάτε αυτήν την ιστοσελίδα μέσω μιας μη ασφαλούς σύνδεσης. Οι περιηγητές μπορεί επομένως να αρνηθούν την πιστοποίηση WebAuthn.",
     "Set up a security key as a second factor." : "Ρύθμιση κλειδιού ασφαλείας ως δεύτερου παράγοντα.",
     "Your security key was added successfully. You are now being redirected to the login page." : "Το κλειδί ασφαλείας σας προστέθηκε με επιτυχία. Ανακατευθύνεστε τώρα στη σελίδα σύνδεσης.",
+    "Unnamed device" : "Ανώνυμη συσκευή",
+    "Cancel" : "Ακύρωση",
     "Delete" : "Διαγραφή",
     "Device name" : "Όνομα συσκευής",
     "All security keys are deactivated." : "Όλα τα κλειδιά ασφαλείας είναι απενεργοποιημένα.",

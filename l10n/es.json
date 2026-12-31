@@ -20,6 +20,7 @@
     "Set up a security key as a second factor." : "Establecer una llave de seguridad como un segundo factor.",
     "Your security key was added successfully. You are now being redirected to the login page." : "Su clave de seguridad ha sido añadida con éxito. Ahora está siendo redirigido a la página de inicio de sesión.",
     "Unnamed device" : "Dispositivo sin nombre",
+    "Cancel" : "Cancelar",
     "Delete" : "Eliminar",
     "Device name" : "Nombre del dispositivo",
     "All security keys are deactivated." : "Todas las claves de seguridad están desactivadas.",
