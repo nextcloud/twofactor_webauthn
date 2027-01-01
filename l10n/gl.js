@@ -10,6 +10,7 @@ OC.L10N.register(
     "WebAuthn two-factor provider" : "Provedor WebAuthn de dous factores",
     "A two-factor provider for WebAuthn devices" : "Un provedor de dous factores para dispositivos WebAuthn",
     "Add security key" : "Engadir chave de seguranza",
+    "Confirm with your passkey or security key" : "Confirme coa súa chave de acceso ou chave de seguridade",
     "Name your security key" : "Nomee á súa chave de seguranza",
     "Add" : "Engadir",
     "Authentication cancelled" : "Cancelouse a autenticación",
@@ -24,7 +25,9 @@ OC.L10N.register(
     "Unnamed device" : "Dispositivo sen nome",
     "Cancel" : "Cancelar",
     "Delete" : "Eliminar",
+    "Add passkey or security key" : "Engadir chave de acceso ou chave de seguridade",
     "Device name" : "Nome do dispositivo",
+    "Delete {name}?" : "Eliminar {name}?",
     "All security keys are deactivated." : "Todas as chaves de seguranza están desactivadas.",
     "Server error while trying to complete security key registration" : "Produciuse un erro do servidor ao tentar completar o rexistro da chave de seguranza"
 },
