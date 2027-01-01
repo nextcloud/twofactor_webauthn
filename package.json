@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@nextcloud/babel-config": "^2.0.0",
-    "@nextcloud/eslint-config": "^9.0.1",
+    "@nextcloud/eslint-config": "^9.1.0",
     "@nextcloud/webpack-vue-config": "^7.1.0",
     "@playwright/test": "^1.65.1",
     "@vue/test-utils": "^2.6.0",
